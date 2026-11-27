@@ -1,0 +1,274 @@
+# 🚚 Mini-Courier Planner
+
+**Course:** Design & Analysis of Algorithms (ETCCDA302) | **Type:** Capstone Assignment
+**University:** K.R. Mangalam University, Gurugram | **Language:** Python 3
+
+A prototype courier-planning system that, given a list of parcels and a road network, decides **which parcels to load** for one trip and **in what order to deliver them**. It integrates sorting, dynamic programming, graph algorithms and an approximation heuristic into one pipeline, and benchmarks each stage.
+
+---
+
+## Table of Contents
+1. [Problem Statement](#1-problem-statement)
+2. [System Design](#2-system-design)
+3. [Data Design](#3-data-design)
+4. [Algorithms Used](#4-algorithms-used)
+5. [Project Structure](#5-project-structure)
+6. [Installation and Execution](#6-installation-and-execution)
+7. [Sample Output and Screenshots](#7-sample-output-and-screenshots)
+8. [Performance Testing](#8-performance-testing)
+9. [Correctness and Edge Cases](#9-correctness-and-edge-cases)
+10. [Limitations](#10-limitations)
+11. [Future Optimizations](#11-future-optimizations)
+12. [Phase-wise Mapping](#12-phase-wise-mapping)
+
+---
+
+## 1. Problem Statement
+A courier van starts at a depot with limited carrying capacity. There are more parcels waiting than the van can carry. Each parcel has a weight, an importance (priority) and a deadline, and must be delivered to a specific location on a road network.
+
+The system answers three questions:
+1. **Which parcels** should be loaded to maximize total priority within the weight limit?
+2. **What are the shortest paths** between the depot and the delivery points?
+3. **In what order** should the stops be visited so that the total travel distance stays low?
+
+---
+
+## 2. System Design
+
+```
+ ┌──────────────┐   ┌──────────────┐   ┌───────────────┐   ┌──────────────┐   ┌─────────────┐
+ │ Load dataset │──▶│  Merge Sort  │──▶│ 0/1 Knapsack  │──▶│   Dijkstra   │──▶│ Nearest     │
+ │ (JSON)       │   │ deadline,    │   │ (DP + back-   │   │ depot + stops│   │ Neighbor    │
+ │              │   │ priority     │   │  tracking)    │   │ distance map │   │ TSP route   │
+ └──────────────┘   └──────────────┘   └───────────────┘   └──────────────┘   └─────────────┘
+                                                                                      │
+                                                         Runtime of every stage ◀─────┘
+```
+
+**How the stages connect**
+| Stage | Input | Output |
+|---|---|---|
+| Sorting | All parcels | Parcels ordered by earliest deadline, ties by higher priority |
+| Knapsack | Sorted parcels, van capacity | Selected parcel list + max total priority |
+| Dijkstra | Road graph, depot + destinations of selected parcels | Shortest distance (and path) between every pair of stops |
+| Nearest-Neighbor | Distance matrix | Delivery order starting and ending at the depot, total length |
+
+**Why this order?** The knapsack output decides *which destinations matter*, so graph processing and routing run only on the selected parcels' stops, not the whole city.
+
+---
+
+## 3. Data Design
+
+### Parcel
+| Field | Meaning |
+|---|---|
+| `id` | Unique parcel number |
+| `weight` | Weight in kg (integer, used as knapsack weight) |
+| `priority` | Importance 1–100 (used as knapsack value) |
+| `deadline` | Hours until it must be delivered (used for sorting) |
+| `dest` | Node number of the delivery point in the graph |
+
+### Graph
+- **Undirected, weighted** graph stored as an **adjacency list** (`dict: node -> [(neighbor, weight)]`).
+- **Node 0 is the depot.** Other nodes are customer locations.
+- Edge weights represent road distance (1–20 km).
+- The generator first builds a random spanning tree (guarantees the graph is connected), then adds extra random edges to create alternative routes.
+
+### Datasets (`data/`)
+| File | Parcels | Graph nodes | Purpose |
+|---|---|---|---|
+| `small.json` | 10 | 8 | Manual tracing, DP table evidence |
+| `medium.json` | 100 | 40 | Moderate-size testing |
+| `large.json` | 500 | 150 | Scalability check |
+
+- Generated with a fixed seed (`42`), so results are **reproducible**.
+- Van capacity is set to **40% of the total parcel weight**, so the knapsack has to leave some parcels behind.
+
+Dataset format:
+```json
+{
+  "n_nodes": 8,
+  "capacity": 22,
+  "edges": [[1, 0, 7], [2, 1, 12]],
+  "parcels": [{"id": 1, "weight": 4, "priority": 60, "deadline": 12, "dest": 3}]
+}
+```
+
+---
+
+## 4. Algorithms Used
+
+### 4.1 Merge Sort: parcel prioritization
+- **Key:** `(deadline, -priority)` → earliest deadline first, higher priority wins ties.
+- **Why Merge Sort:** guaranteed O(n log n) in every case and **stable**, so equal keys keep their original order. Quick Sort can degrade to O(n²) on bad pivots.
+- **Time:** O(n log n) | **Space:** O(n)
+
+### 4.2 0/1 Knapsack (Dynamic Programming): box filling
+- **Item** = parcel, **weight** = parcel weight, **value** = parcel priority, **capacity** = van limit.
+- `dp[i][w]` = best total priority using the first `i` parcels with capacity `w`.
+- **Recurrence:**
+  ```
+  dp[i][w] = dp[i-1][w]                                   if weight_i > w
+  dp[i][w] = max(dp[i-1][w], dp[i-1][w-weight_i] + value_i)   otherwise
+  ```
+- **Backtracking:** starting from `dp[n][W]`, if `dp[i][w] != dp[i-1][w]`, parcel `i` was taken, so reduce `w` by its weight and continue upward. This reconstructs the actual parcel list.
+- **Why DP and not greedy:** a greedy pick (e.g. highest priority first) can fill the van with a few heavy parcels and miss a better combination. DP guarantees the **optimal** set.
+- **Time:** O(n·W) | **Space:** O(n·W)
+- **Note:** sorting does not change the optimal value of the knapsack. It gives a clean, deadline-ordered view of the parcels, and decides which of several equally optimal sets is returned.
+
+### 4.3 Dijkstra's Algorithm: shortest paths
+- Uses a **min-heap** (`heapq`) for the priority queue and skips stale heap entries.
+- Runs once from the depot and once from every delivery stop, building a **distance matrix** and a `prev` map for reconstructing the real road path.
+- Works because all edge weights are non-negative.
+- **Time:** O((V + E) log V) per source | **Space:** O(V)
+
+### 4.3.1 Why Dijkstra before TSP
+The selected stops are not directly connected. The real distance between two stops is a shortest path through other nodes. Dijkstra converts the road network into a **complete graph of shortest distances** between stops, which is exactly what the TSP heuristic needs.
+
+### 4.4 Nearest-Neighbor TSP: route planning
+1. Start at the depot.
+2. Repeatedly move to the **closest unvisited stop**.
+3. After the last stop, return to the depot.
+- **Time:** O(k²) for k stops | **Space:** O(k)
+- **Approximation:** TSP is NP-hard; exact solutions are exponential (O(k!) brute force, O(k²·2ᵏ) Held-Karp). Nearest-Neighbor is a fast greedy heuristic. It is **not guaranteed optimal**, and on general graphs it can be noticeably worse than the best tour, but it is simple and fast.
+
+### Complexity Summary
+| Stage | Algorithm | Time | Space |
+|---|---|---|---|
+| Sort | Merge Sort | O(n log n) | O(n) |
+| Pack | 0/1 Knapsack | O(n·W) | O(n·W) |
+| Shortest paths | Dijkstra (heap) | O(k · (V+E) log V) | O(V + k²) |
+| Route | Nearest Neighbor | O(k²) | O(k) |
+
+---
+
+## 5. Project Structure
+```
+courier-planner/
+├── README.md             # this file
+├── main.py               # runs the full pipeline, times each stage
+├── parcels.py            # Parcel dataclass + dataset loader
+├── sorting.py            # merge sort
+├── knapsack.py           # DP table, backtracking, table printer
+├── graph.py              # graph builder, Dijkstra, distance matrix, path rebuild
+├── tsp.py                # nearest-neighbor heuristic
+├── benchmark.py          # multi-size runtime test + chart
+├── generate_data.py      # creates small/medium/large datasets
+├── data/                 # JSON datasets
+└── outputs/              # screenshots and runtime_chart.png
+```
+
+---
+
+## 6. Installation and Execution
+
+**Requirements:** Python 3.8+ and `matplotlib` (only for the runtime chart).
+
+```bash
+# 1. Install dependency
+pip install matplotlib
+
+# 2. Generate datasets
+python generate_data.py
+
+# 3. Run the full pipeline on a dataset
+python main.py data/small.json
+python main.py data/medium.json
+python main.py data/large.json
+
+# 4. Run the benchmark (creates outputs/runtime_chart.png)
+python benchmark.py
+```
+
+`main.py` prints: sorted parcels → DP table (for small inputs) → selected parcels and total weight → delivery order and route length → full road path → runtime of each stage.
+
+---
+
+## 7. Sample Output and Screenshots
+
+### Small dataset: full trace
+![Small run](outputs/01_small_run.png)
+
+Result summary (fill from your output):
+- Parcels selected: `<IDs>`
+- Total priority: `<value>` | Total weight: `<w>` / capacity `<W>`
+- Delivery order: `0 → ... → 0`
+- Route length: `<km>`
+
+### Large dataset
+![Large run](outputs/02_large_run.png)
+
+### Benchmark run
+![Benchmark](outputs/03_benchmark_run.png)
+
+---
+
+## 8. Performance Testing
+
+**Method**
+- Parcel counts: `10, 50, 100, 200, 400, 800`; graph nodes = `max(10, n/2)`.
+- Each size is run **3 times** and the average is taken, using `time.perf_counter()`.
+- Stages timed separately: sort, knapsack, Dijkstra, TSP.
+
+![Runtime chart](outputs/runtime_chart.png)
+
+**Runtime table** (fill from your benchmark output)
+| Parcels | Sort (s) | Knapsack (s) | Dijkstra (s) | TSP (s) |
+|---|---|---|---|---|
+| 10 | | | | |
+| 100 | | | | |
+| 800 | | | | |
+
+**Observations**
+- **Knapsack dominates** the runtime as input grows, matching O(n·W): both the parcel count and the capacity (which scales with total weight) increase.
+- **Merge sort stays small** and grows close to n log n.
+- **Dijkstra** grows with the number of selected stops, since it runs once per stop on a larger graph.
+- **Nearest-Neighbor** is negligible here, but its O(k²) cost would matter for thousands of stops.
+- The chart uses a **log scale** because the stage times differ by orders of magnitude.
+
+---
+
+## 9. Correctness and Edge Cases
+- **DP verification:** the DP table for the small dataset was checked by hand; the selected parcels' weights sum to ≤ capacity and their priorities sum to `dp[n][W]`.
+- **Route verification:** route length equals the sum of Dijkstra shortest distances between consecutive stops, including the return to the depot.
+- **Connected graph:** the generator guarantees every node is reachable, so Dijkstra never returns infinity for a valid stop.
+- **Multiple parcels, same destination:** destinations are de-duplicated, so a stop is visited once.
+- **Parcel heavier than capacity:** skipped automatically by the DP recurrence.
+- **Reproducibility:** fixed random seed gives the same datasets on every run.
+
+---
+
+## 10. Limitations
+- Nearest-Neighbor does not guarantee the shortest tour.
+- Only **one trip** is planned; leftover parcels are not scheduled.
+- Deadlines are used for ordering only; the route does not check that each deadline is actually met.
+- Knapsack needs integer weights and uses O(n·W) memory.
+- Roads are undirected with static distances (no traffic or one-way streets).
+
+---
+
+## 11. Future Optimizations
+1. **1D knapsack array:** reduces space from O(n·W) to O(W) when only the optimal value is needed.
+2. **2-opt local search** on the NN route to remove crossing paths and shorten the tour.
+3. **Held-Karp DP** for exact TSP when the number of stops is small (≤ 15).
+4. **Cache Dijkstra results** and avoid recomputing for repeated depot queries.
+5. **Multi-trip planning:** repeat knapsack on the remaining parcels until all are delivered.
+6. **Deadline-aware routing:** penalize or reorder stops that would miss a deadline.
+7. **A\* search** with a heuristic when coordinates are available.
+
+---
+
+## 12. Phase-wise Mapping
+| Phase | Marks | Where it is covered |
+|---|---|---|
+| 1. Problem design and planning | 20 | Sections 1, 2, 3, 4 |
+| 2. Prioritization and box filling | 20 | 4.1, 4.2, `sorting.py`, `knapsack.py`, small-run screenshot |
+| 3. Route maker and graph processing | 20 | 4.3, 4.4, `graph.py`, `tsp.py`, route output |
+| 4. Performance testing and optimization | 20 | Sections 8, 11, `benchmark.py`, runtime chart |
+| 5. Report and demonstration | 20 | This README, screenshots, execution steps |
+
+---
+
+## Author
+**Shiva Awasthi**, B.Tech CSE, K.R. Mangalam University, Gurugram
+Faculty: Dr. Shweta Agarwal
