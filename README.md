@@ -206,6 +206,10 @@ No separate frontend build or third-party Python web framework is required.
 
 While the dashboard is open, the browser checks the frontend (`/`) and backend (`/api/health`) every five minutes and displays their health in the sidebar. This heartbeat stops when the browser page is closed or suspended; it does not guarantee an always-on Render free service. Render free web services can spin down after 15 minutes without inbound traffic. Use an always-on paid instance if the service must remain available when nobody has the dashboard open.
 
+### Deploy on Render
+
+The root `render.yaml` defines one Python web service for both the frontend and backend. In Render, choose **New → Blueprint**, connect this repository, and apply the `courier-planner` service. The Blueprint uses Render's `PORT`, exposes `/health` for deployment checks, and selects the free plan. After deployment, verify `/`, `/health`, and `/api/health` on the generated `onrender.com` URL. The free plan can sleep when idle.
+
 ---
 
 ## 7. Sample Output and Screenshots
