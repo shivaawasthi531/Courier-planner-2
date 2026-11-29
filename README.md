@@ -182,6 +182,30 @@ python benchmark.py
 
 `main.py` prints: sorted parcels → DP table (for small inputs) → selected parcels and total weight → delivery order and route length → full road path → runtime of each stage.
 
+### Web app
+
+The project also includes a responsive dispatch dashboard backed by the same Python algorithms. It visualizes the road network and optimized itinerary, compares algorithm timings, and includes an animated WebGL liquid background (with reduced-motion support).
+
+```bash
+python server.py
+```
+
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000). The app provides Overview, Route studio, Algorithms, and Benchmarks views. The Route studio lets you select a bundled dataset and van capacity; the backend returns the selected load, shortest road paths, route, and per-stage timings. The complete frontend markup, styling, and JavaScript are contained in `web/index.html`; use the theme button to switch between light and dark modes.
+
+The local JSON API is served by the same process:
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/health` | Deployment health check |
+| `GET` | `/api/health` | Backend health |
+| `GET` | `/api/datasets` | Available dataset summaries |
+| `POST` | `/api/plan` | Plan a dataset (`{"dataset":"small","capacity":20}`) |
+| `POST` | `/api/benchmark` | Average three runs per dataset |
+
+No separate frontend build or third-party Python web framework is required.
+
+While the dashboard is open, the browser checks the frontend (`/`) and backend (`/api/health`) every five minutes and displays their health in the sidebar. This heartbeat stops when the browser page is closed or suspended; it does not guarantee an always-on Render free service. Render free web services can spin down after 15 minutes without inbound traffic. Use an always-on paid instance if the service must remain available when nobody has the dashboard open.
+
 ---
 
 ## 7. Sample Output and Screenshots

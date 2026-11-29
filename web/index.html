@@ -1,0 +1,1053 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#090e11">
+    <meta name="description" content="A smarter last-mile delivery planner, powered by classic algorithms.">
+    <title>Courier Planner — Route intelligence</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem("courier-theme") || "dark";
+      } catch {
+        document.documentElement.dataset.theme = "dark";
+      }
+    </script>
+    <style>
+:root {
+  color-scheme: dark;
+  --bg: #090e11;
+  --panel: rgba(15, 23, 26, .88);
+  --panel-soft: rgba(17, 26, 29, .74);
+  --line: rgba(208, 229, 218, .09);
+  --line-strong: rgba(208, 229, 218, .15);
+  --text: #f0f3ee;
+  --muted: #889590;
+  --subtle: #5e6b66;
+  --lime: #c3f36b;
+  --green: #82dbb5;
+  --violet: #b6a1ff;
+  --blue: #82c9f1;
+  --orange: #f2ad78;
+  --map-road: #80948a;
+  --map-route: #a5db7a;
+  --map-node: #c8d4cd;
+  --star-tail: rgba(205, 244, 211, .48);
+  --star-head: rgba(235, 255, 235, .96);
+  --mono: "DM Mono", Consolas, monospace;
+  --sans: "DM Sans", Arial, sans-serif;
+  --display: "Manrope", "DM Sans", Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html { min-width: 360px; background: var(--bg); scroll-behavior: smooth; }
+body { margin: 0; min-height: 100vh; color: var(--text); background: var(--bg); font-family: var(--sans); font-size: 13px; -webkit-font-smoothing: antialiased; }
+button, input, select { font: inherit; }
+button, a, select { -webkit-tap-highlight-color: transparent; }
+a { color: inherit; text-decoration: none; }
+#ether { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; opacity: .63; pointer-events: none; }
+.ambient { position: fixed; z-index: 0; width: 460px; height: 460px; border-radius: 50%; filter: blur(115px); opacity: .11; pointer-events: none; }
+.ambient-one { top: -240px; left: 18%; background: #186c58; }
+.ambient-two { right: 6%; top: 45%; background: #34316d; opacity: .08; }
+.shooting-stars { position: fixed; z-index: 0; inset: 0; overflow: hidden; pointer-events: none; }
+.shooting-star { position: absolute; left: -18%; width: 132px; height: 1.5px; transform: rotate(24deg); transform-origin: left center; background: linear-gradient(90deg, transparent, var(--star-tail) 68%, var(--star-head)); opacity: 0; filter: drop-shadow(0 0 4px var(--star-tail)); animation: shoot-across 6s linear infinite; }
+.shooting-star::after { position: absolute; top: -1.5px; right: 0; width: 4px; height: 4px; border-radius: 50%; background: var(--star-head); box-shadow: 0 0 9px 2px var(--star-tail); content: ""; }
+.shooting-star:nth-child(1) { top: 6%; animation-delay: 0s; }
+.shooting-star:nth-child(2) { top: 9%; animation-delay: 1s; }
+.shooting-star:nth-child(3) { top: 12%; animation-delay: 2s; }
+.shooting-star:nth-child(4) { top: 16%; animation-delay: 3s; }
+.shooting-star:nth-child(5) { top: 19%; animation-delay: 4s; }
+.shooting-star:nth-child(6) { top: 22%; animation-delay: 5s; }
+@keyframes shoot-across {
+  0%, 4% { opacity: 0; transform: translate3d(-6vw, 0, 0) rotate(24deg); }
+  8% { opacity: .85; }
+  76% { opacity: .65; transform: translate3d(82vw, 45vh, 0) rotate(24deg); }
+  84%, 100% { opacity: 0; transform: translate3d(112vw, 61vh, 0) rotate(24deg); }
+}
+.app-shell { position: relative; z-index: 1; display: flex; min-height: 100vh; }
+
+.sidebar { position: fixed; top: 0; bottom: 0; left: 0; display: flex; width: 234px; flex-direction: column; padding: 27px 15px 16px; border-right: 1px solid var(--line); background: rgba(8, 13, 15, .81); backdrop-filter: blur(24px); }
+.brand { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 7px; }
+.brand-mark { display: grid; width: 30px; height: 30px; place-items: center; border: 1px solid rgba(195, 243, 107, .3); border-radius: 9px; background: rgba(195, 243, 107, .08); }
+.brand-mark svg { width: 21px; fill: none; stroke: var(--lime); stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.6; }
+.brand-copy { color: #eef4ed; font-family: var(--display); font-size: 14px; font-weight: 800; letter-spacing: -.65px; }
+.brand-copy span { color: #8c9991; font-weight: 500; }
+.workspace-label { margin: 49px 9px 13px; color: #58645e; font: 9px var(--mono); letter-spacing: 1.3px; }
+.side-nav { display: grid; gap: 5px; }
+.side-nav a { display: flex; height: 41px; align-items: center; gap: 12px; padding: 0 12px; border: 1px solid transparent; border-radius: 7px; color: #8d9993; font-size: 12px; transition: background .2s, color .2s, border-color .2s; }
+.side-nav a:hover { color: #e8eee8; background: rgba(255,255,255,.035); }
+.side-nav a.active { color: var(--lime); border-color: rgba(195, 243, 107, .1); background: rgba(195, 243, 107, .075); }
+.nav-icon { display: inline-grid; width: 17px; place-items: center; color: #6f7a74; font-size: 17px; line-height: 1; }
+.side-nav a.active .nav-icon { color: var(--lime); }
+.sidebar-bottom { margin-top: auto; }
+.status-card { display: flex; min-height: 55px; align-items: center; gap: 10px; margin: 0 1px 14px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,.018); }
+.status-dot { display: inline-block; width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 10px rgba(195, 243, 107, .5); }
+.status-dot.offline, .status-ping.offline { background: #e87979; box-shadow: 0 0 8px rgba(232, 121, 121, .38); }
+.status-card strong, .status-card small, .profile strong, .profile small { display: block; }
+.status-card strong, .profile strong { color: #dce4dc; font-size: 10px; font-weight: 600; }
+.status-card small, .profile small { margin-top: 4px; color: #75817a; font-size: 9px; }
+.status-ping { width: 5px; height: 5px; margin-left: auto; border-radius: 50%; background: #80d9a8; }
+.profile { display: flex; align-items: center; gap: 9px; padding: 13px 5px 0; border-top: 1px solid var(--line); }
+.avatar, .top-avatar { display: grid; width: 29px; height: 29px; flex: 0 0 29px; place-items: center; border: 1px solid rgba(192, 181, 255, .17); border-radius: 8px; color: #d8cfff; background: linear-gradient(140deg, #332d45, #1d2730); font: 10px var(--mono); }
+.profile-more { margin-left: auto; color: #68746d; font-size: 16px; }
+
+.main { width: calc(100% - 234px); min-width: 0; max-width: 1650px; margin-left: 234px; padding: 0 43px 30px; }
+.topbar { display: flex; height: 70px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+.breadcrumbs { display: flex; align-items: center; gap: 10px; color: #79857e; font-size: 10px; }
+.breadcrumbs i { color: #45514b; font-style: normal; }
+.breadcrumbs strong { color: #d4ddd5; font-weight: 500; }
+.top-actions { display: flex; align-items: center; gap: 17px; }
+.live-label { display: flex; align-items: center; gap: 7px; color: #a4b0a7; font: 9px var(--mono); letter-spacing: .75px; }
+.live-label .status-dot { width: 5px; height: 5px; flex-basis: 5px; }
+.icon-button { display: grid; width: 30px; height: 30px; place-items: center; border: 1px solid var(--line); border-radius: 7px; color: #b0bcb2; background: rgba(255,255,255,.025); cursor: pointer; font-size: 17px; }
+.icon-button:hover { border-color: var(--line-strong); color: var(--lime); }
+.top-avatar { width: 27px; height: 27px; flex-basis: 27px; border-color: rgba(195,243,107,.2); color: var(--lime); background: rgba(195,243,107,.09); }
+
+.view { display: none; padding-top: 21px; animation: appear .35s ease both; }
+.view.active { display: block; }
+@keyframes appear { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+.hero { position: relative; display: flex; min-height: 284px; align-items: center; overflow: hidden; margin: 15px 0 26px; padding: 35px 38px; border: 1px solid rgba(214, 233, 217, .1); border-radius: 11px; background: linear-gradient(106deg, rgba(15, 26, 26, .96), rgba(13, 22, 23, .86) 55%, rgba(12, 21, 21, .66)); }
+.hero::after { position: absolute; inset: 0; background: radial-gradient(ellipse at 78% 48%, rgba(83, 169, 135, .12), transparent 39%); content: ""; pointer-events: none; }
+.hero-copy { position: relative; z-index: 2; width: 59%; }
+.eyebrow { color: #87958a; font: 9px var(--mono); letter-spacing: 1.25px; }
+.eyebrow-line { display: inline-block; width: 16px; height: 1px; margin: 0 7px 3px 0; background: var(--lime); }
+.hero h1, .page-intro h1 { margin: 17px 0 11px; color: #edf2eb; font: 700 clamp(29px, 3.35vw, 46px)/1.12 var(--display); letter-spacing: -2.25px; }
+.hero h1 em, .page-intro h1 em { color: var(--lime); font-style: normal; }
+.hero-copy > p, .page-intro > p { max-width: 445px; margin: 0; color: #929e96; font-size: 12px; line-height: 1.75; }
+.hero-actions { display: flex; align-items: center; gap: 19px; margin-top: 24px; }
+.button { display: inline-flex; height: 37px; align-items: center; justify-content: center; gap: 16px; padding: 0 14px; border: 1px solid transparent; border-radius: 6px; cursor: pointer; font-size: 10px; font-weight: 700; transition: transform .18s, filter .18s, border-color .18s; }
+.button:hover { transform: translateY(-1px); filter: brightness(1.05); }
+.button-primary { color: #182017; background: var(--lime); box-shadow: 0 4px 18px rgba(195,243,107,.12); }
+.button-primary span { font-size: 14px; }
+.hero-note { color: #859188; font-size: 9px; }
+.tiny-spark { margin-right: 5px; color: var(--lime); font-size: 12px; }
+.hero-art { position: absolute; top: 50%; right: 5%; width: min(36%, 330px); aspect-ratio: 1.45; transform: translateY(-50%); }
+.art-center { position: absolute; top: 50%; left: 50%; display: grid; width: 158px; height: 158px; place-items: center; transform: translate(-50%,-50%); }
+.art-core { z-index: 2; width: 83px; height: 83px; border: 1px solid rgba(170, 239, 190, .45); border-radius: 50%; background: radial-gradient(circle at 35% 33%, rgba(182,238,172,.56), rgba(34,117,91,.3) 34%, rgba(20,59,52,.1) 69%, transparent 72%); box-shadow: 0 0 39px rgba(92,214,158,.13), inset 0 0 18px rgba(151,238,176,.2); animation: breathe 5s ease-in-out infinite; }
+.art-ring { position: absolute; border: 1px solid rgba(159, 224, 184, .21); border-radius: 50%; transform: rotateX(63deg) rotate(-23deg); }
+.ring-one { width: 147px; height: 83px; }
+.ring-two { width: 199px; height: 104px; transform: rotateX(63deg) rotate(34deg); }
+.ring-three { width: 235px; height: 126px; transform: rotateX(63deg) rotate(-51deg); border-color: rgba(159,224,184,.12); }
+.art-orbit { position: absolute; border: 1px dashed rgba(159, 224, 184, .1); border-radius: 50%; }
+.orbit-a { top: 3%; left: 13%; width: 77%; height: 92%; transform: rotate(-24deg); }
+.orbit-b { top: 7%; left: 9%; width: 85%; height: 82%; transform: rotate(38deg); }
+.art-label { position: absolute; z-index: 3; color: rgba(195, 221, 202, .58); font: 7px/1.6 var(--mono); letter-spacing: .9px; }
+.label-a { top: 16%; left: -1%; }.label-b { right: -2%; bottom: 12%; text-align: right; }
+@keyframes breathe { 50% { transform: scale(1.1); filter: hue-rotate(15deg); } }
+
+.section-heading { display: flex; align-items: end; justify-content: space-between; margin: 0 0 13px; }
+.section-heading h2 { margin: 6px 0 0; color: #e7ede5; font: 600 17px var(--display); letter-spacing: -.5px; }
+.dataset-control { display: flex; height: 31px; align-items: center; gap: 10px; padding: 0 9px; border: 1px solid var(--line); border-radius: 5px; background: rgba(16, 24, 25, .75); }
+.dataset-control > span { color: #77847c; font: 8px var(--mono); letter-spacing: .6px; }
+.dataset-control select { min-width: 69px; border: 0; outline: 0; color: #d8e1d8; background: transparent; font-size: 10px; cursor: pointer; }
+.dataset-control select option, select option { color: #e4ece4; background: #11191a; }
+.metrics-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
+.metric-card, .panel { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); backdrop-filter: blur(17px); }
+.metric-card { min-height: 112px; padding: 13px 14px 12px; }
+.metric-top { display: flex; align-items: center; justify-content: space-between; color: #829087; font: 8px var(--mono); letter-spacing: .55px; }
+.metric-icon { display: grid; width: 23px; height: 23px; place-items: center; border-radius: 6px; font-size: 13px; }
+.icon-violet { color: var(--violet); background: rgba(182,161,255,.1); }.icon-lime { color: var(--lime); background: rgba(195,243,107,.1); }.icon-orange { color: var(--orange); background: rgba(242,173,120,.1); }.icon-blue { color: var(--blue); background: rgba(130,201,241,.1); }
+.metric-value { margin-top: 5px; color: #eef2ed; font: 600 27px var(--display); letter-spacing: -1px; }
+.metric-value small { margin-left: 4px; color: #89978e; font: 400 11px var(--sans); letter-spacing: 0; }
+.metric-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 1px; }
+.metric-caption { color: #76827b; font-size: 9px; }
+.metric-trend { color: #91dca7; font-size: 11px; }
+.metric-line { position: absolute; right: 0; bottom: 0; left: 0; height: 1px; opacity: .65; }
+.line-violet { background: linear-gradient(90deg, transparent, var(--violet), transparent); }.line-lime { background: linear-gradient(90deg, transparent, var(--lime), transparent); }.line-orange { background: linear-gradient(90deg, transparent, var(--orange), transparent); }.line-blue { background: linear-gradient(90deg, transparent, var(--blue), transparent); }
+
+.dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(260px, .92fr); gap: 12px; margin-top: 13px; }
+.panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 15px 16px 10px; }
+.panel-heading h3, .benchmark-toolbar h3, .pipeline-note h3 { margin: 5px 0 0; color: #e4ebe4; font: 600 13px var(--display); letter-spacing: -.2px; }
+.map-legend { display: flex; align-items: center; gap: 12px; color: #7d8a82; font-size: 8px; }
+.map-legend > span, .benchmark-legend > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.legend-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; }
+.legend-dot.depot { background: var(--lime); box-shadow: 0 0 7px rgba(195,243,107,.7); }
+.legend-dot.stop { background: #a3afaa; }
+.legend-route { display: inline-block; width: 12px; border-top: 1px dashed var(--lime); }
+.map-panel { min-height: 274px; }
+.map-wrap { position: relative; height: 193px; padding: 3px 11px 0; }
+.map-wrap svg, .planner-map-wrap svg { display: block; width: 100%; height: 100%; }
+.map-watermark { position: absolute; right: 17px; bottom: 9px; color: #65756a; font: 8px var(--mono); letter-spacing: .7px; }
+.map-watermark span { color: var(--lime); }
+.map-footer { display: flex; justify-content: space-between; padding: 8px 15px 11px; border-top: 1px solid rgba(255,255,255,.035); color: #76847b; font-size: 8px; }
+.map-footer > span:first-child { display: flex; align-items: center; gap: 6px; }
+.map-footer .status-dot { width: 5px; height: 5px; flex-basis: 5px; }
+.route-panel { min-height: 274px; }
+.text-link, .table-link { color: var(--lime); font-size: 9px; }
+.text-link span, .table-link span { margin-left: 3px; font-size: 12px; }
+.route-summary { display: flex; align-items: center; gap: 19px; margin: 8px 16px 6px; padding: 11px 12px; border: 1px solid rgba(255,255,255,.055); border-radius: 6px; background: rgba(255,255,255,.018); }
+.route-summary-stat strong { display: block; color: #e6eee6; font: 600 17px var(--display); }
+.route-summary-stat strong small { color: #86948a; font: 400 9px var(--sans); }
+.route-summary-stat > span { display: block; margin-top: 3px; color: #78857c; font: 7px var(--mono); letter-spacing: .65px; }
+.route-summary-divider { width: 1px; height: 29px; background: var(--line-strong); }
+.route-list { max-height: 95px; overflow-y: auto; padding: 0 16px; scrollbar-color: #44524b transparent; scrollbar-width: thin; }
+.route-stop { display: grid; grid-template-columns: 19px 1fr auto; align-items: center; gap: 8px; min-height: 27px; }
+.route-stop + .route-stop { border-top: 1px solid rgba(255,255,255,.035); }
+.stop-number { display: grid; width: 17px; height: 17px; place-items: center; border: 1px solid rgba(195,243,107,.24); border-radius: 50%; color: var(--lime); font: 7px var(--mono); }
+.stop-name { color: #c9d2ca; font-size: 9px; }.stop-distance { color: #76837b; font: 8px var(--mono); }
+.route-cta { display: flex; justify-content: space-between; margin: 7px 16px 0; padding-top: 8px; border-top: 1px solid var(--line); color: #b1bdb2; font-size: 9px; }
+.route-cta span { color: var(--lime); font-size: 13px; }
+.lower-grid { grid-template-columns: minmax(0, 1.75fr) minmax(260px, .92fr); margin-top: 12px; }
+.parcels-panel, .timing-panel { min-height: 218px; }
+.count-pill, .micro-badge { padding: 5px 7px; border: 1px solid rgba(195,243,107,.13); border-radius: 4px; color: #a9cc80; background: rgba(195,243,107,.045); font: 8px var(--mono); white-space: nowrap; }
+.micro-badge { color: #a9b5ad; border-color: var(--line); background: rgba(255,255,255,.025); font-size: 7px; letter-spacing: .5px; }
+.table-wrap { width: 100%; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+th { padding: 8px 12px; border-top: 1px solid rgba(255,255,255,.045); border-bottom: 1px solid rgba(255,255,255,.055); color: #748078; font: 7px var(--mono); letter-spacing: .45px; white-space: nowrap; }
+th:first-child, td:first-child { padding-left: 16px; }
+td { padding: 9px 12px; border-bottom: 1px solid rgba(255,255,255,.035); color: #bdc8be; font-size: 9px; white-space: nowrap; }
+td .parcel-id { color: #dce6dc; font: 9px var(--mono); }
+.priority-cell { color: #d9d4a0; }.deadline-cell { color: #9ba89e; }
+.status-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 5px; border-radius: 3px; color: #a9d788; background: rgba(195,243,107,.07); font: 7px var(--mono); }
+.status-chip::before { width: 4px; height: 4px; border-radius: 50%; background: var(--lime); content: ""; }
+.status-chip.idle { color: #8a9690; background: rgba(255,255,255,.035); }
+.status-chip.idle::before { background: #68756e; }
+.table-link { display: inline-flex; margin: 10px 0 12px 16px; }
+.timing-list { padding: 2px 16px 0; }
+.timing-row { display: grid; grid-template-columns: 90px 1fr 54px; align-items: center; gap: 8px; min-height: 27px; }
+.timing-name { color: #aeb9af; font-size: 9px; }
+.timing-track, .meter-track { height: 4px; overflow: hidden; border-radius: 5px; background: rgba(255,255,255,.065); }
+.timing-fill { height: 100%; min-width: 2px; border-radius: inherit; transition: width .4s ease; }
+.timing-value { color: #9aa79d; font: 8px var(--mono); text-align: right; }
+.timing-note { display: flex; gap: 6px; margin: 8px 16px 12px; padding-top: 8px; border-top: 1px solid var(--line); color: #69766e; font-size: 8px; line-height: 1.5; }
+.timing-note span { color: #a5b379; }
+.footer { display: flex; justify-content: space-between; padding: 18px 2px 4px; color: #637067; font-size: 8px; }
+.footer span:last-child { font: 7px var(--mono); letter-spacing: .7px; }.footer i { padding: 0 5px; color: var(--lime); font-style: normal; }
+
+.page-intro { margin: 31px 0 24px; }
+.page-intro h1 { margin-top: 14px; font-size: clamp(36px, 4vw, 52px); }
+.page-intro > p { max-width: 520px; }
+.planner-controls { display: flex; min-height: 82px; align-items: end; gap: 14px; margin-bottom: 15px; padding: 15px; }
+.planner-controls label { display: grid; min-width: 150px; gap: 7px; color: #8f9b92; font-size: 9px; }
+.planner-controls select, .input-with-unit { height: 34px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 5px; outline: none; color: #e1e9e1; background: rgba(255,255,255,.025); }
+.planner-controls select { cursor: pointer; }
+.input-with-unit { display: flex; align-items: center; gap: 8px; }
+.input-with-unit input { width: 100%; min-width: 60px; border: 0; outline: 0; color: var(--text); background: transparent; font-size: 11px; }
+.input-with-unit span { color: #758279; font-size: 9px; }
+.planner-status { align-self: center; margin-left: auto; color: #77847b; font-size: 9px; }
+.planner-results { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(270px, .8fr); gap: 13px; }
+.planner-route, .load-panel { min-height: 380px; }
+.planner-map-wrap { height: 260px; padding: 4px 14px; }
+.itinerary { display: flex; flex-wrap: wrap; gap: 6px; padding: 13px 16px; border-top: 1px solid var(--line); }
+.itinerary-stop { display: inline-flex; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; color: #cbd6cc; background: rgba(255,255,255,.018); font: 8px var(--mono); }
+.itinerary-stop b { color: var(--lime); font-weight: 400; }
+.load-meter { padding: 11px 16px 13px; }
+.load-meter-label { display: flex; justify-content: space-between; margin-bottom: 8px; color: #7c8980; font: 8px var(--mono); }
+.load-meter-label strong { color: #c9d5c9; font-weight: 400; }
+.meter-track { height: 6px; }.meter-track span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #9bd971, var(--lime)); transition: width .35s ease; }
+.load-panel .table-wrap { max-height: 235px; overflow-y: auto; }
+.manifest-total { display: flex; justify-content: space-between; margin: 7px 16px 12px; padding-top: 11px; border-top: 1px solid var(--line); color: #89968c; font-size: 9px; }
+.manifest-total strong { color: var(--lime); font: 500 11px var(--mono); }
+.planner-controls .button { margin-bottom: 0; }
+
+.algorithm-flow { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; padding: 14px 17px; border: 1px solid var(--line); border-radius: 7px; color: #b5c3b6; background: rgba(14,22,22,.75); font: 8px var(--mono); letter-spacing: .3px; }
+.algorithm-flow i { color: var(--lime); font-size: 13px; font-style: normal; }
+.algorithm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.algorithm-card { min-height: 206px; padding: 16px; }
+.algorithm-index { display: flex; justify-content: space-between; color: #718078; font: 8px var(--mono); }
+.algorithm-index span { color: #8f9d92; }
+.algorithm-glyph { display: grid; width: 34px; height: 34px; place-items: center; margin-top: 14px; border: 1px solid currentColor; border-radius: 8px; font-size: 18px; }
+.glyph-violet { color: var(--violet); background: rgba(182,161,255,.065); }.glyph-lime { color: var(--lime); background: rgba(195,243,107,.065); }.glyph-blue { color: var(--blue); background: rgba(130,201,241,.065); }.glyph-orange { color: var(--orange); background: rgba(242,173,120,.065); }
+.algorithm-card h3 { margin: 11px 0 5px; color: #e2eae2; font: 600 15px var(--display); }
+.algorithm-card p, .pipeline-note p { max-width: 440px; margin: 0; color: #8a978e; font-size: 10px; line-height: 1.7; }
+.algorithm-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 15px; padding-top: 10px; border-top: 1px solid var(--line); color: #718078; font: 7px var(--mono); letter-spacing: .45px; }
+.pipeline-note { display: flex; gap: 14px; margin-top: 13px; padding: 18px; }
+.note-icon { display: grid; width: 32px; height: 32px; flex: 0 0 32px; place-items: center; border: 1px solid rgba(195,243,107,.16); border-radius: 8px; color: var(--lime); background: rgba(195,243,107,.07); }
+.pipeline-note h3 { margin-bottom: 6px; }
+
+.benchmark-toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 13px; padding: 15px 17px; }
+.benchmark-toolbar h3 { font-size: 14px; }
+.benchmark-panel { min-height: 270px; padding: 17px; }
+.benchmark-chart { min-height: 216px; }
+.empty-chart { display: flex; min-height: 216px; flex-direction: column; align-items: center; justify-content: center; color: #718078; text-align: center; }
+.empty-chart > span { color: var(--lime); font-size: 22px; }.empty-chart strong { margin-top: 10px; color: #d2ded3; font: 600 12px var(--display); }.empty-chart p { max-width: 330px; margin: 7px 0 0; color: #77847a; font-size: 9px; line-height: 1.6; }
+.benchmark-chart svg { display: block; width: 100%; height: 220px; overflow: visible; }
+.benchmark-legend { display: flex; justify-content: center; gap: 20px; padding: 12px 0 2px; border-top: 1px solid var(--line); color: #89968c; font-size: 9px; }
+.legend-color { width: 6px; height: 6px; border-radius: 2px; }.color-violet { background: var(--violet); }.color-lime { background: var(--lime); }.color-blue { background: var(--blue); }.color-orange { background: var(--orange); }
+.benchmark-table-wrap { margin-top: 13px; padding-bottom: 5px; }.benchmark-table-wrap th, .benchmark-table-wrap td { padding-top: 12px; padding-bottom: 12px; }.empty-table { color: #748178; text-align: center; }
+.toast { position: fixed; z-index: 5; right: 25px; bottom: 22px; max-width: min(400px, calc(100vw - 35px)); padding: 11px 15px; transform: translateY(12px); border: 1px solid rgba(240,110,110,.25); border-radius: 6px; color: #ffcece; background: rgba(42,22,23,.94); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; font-size: 10px; }
+.toast.visible { transform: translateY(0); opacity: 1; }
+.loading { opacity: .62; pointer-events: none; }
+.reduce-motion #ether, .reduce-motion .shooting-stars { display: none; }
+
+@media (min-width: 1500px) { .main { padding-right: 66px; padding-left: 66px; } .hero { min-height: 310px; } .map-wrap { height: 215px; } }
+@media (max-width: 1120px) { .main { padding-right: 25px; padding-left: 25px; }.sidebar { width: 205px; }.main { width: calc(100% - 205px); margin-left: 205px; }.dashboard-grid, .lower-grid { grid-template-columns: minmax(0, 1.4fr) minmax(245px, .9fr); }.map-legend { gap: 8px; }.map-legend > span { gap: 4px; } }
+@media (max-width: 850px) { .sidebar { width: 66px; align-items: center; padding-right: 9px; padding-left: 9px; }.brand { padding: 0; }.brand-copy, .workspace-label, .side-nav a:not(.active)::after, .side-nav a { font-size: 0; }.side-nav { width: 100%; margin-top: 42px; }.side-nav a { justify-content: center; padding: 0; }.nav-icon { font-size: 17px; }.sidebar-bottom { width: 100%; }.status-card { justify-content: center; padding: 0; }.status-card > div, .status-ping, .profile-copy, .profile-more { display: none; }.profile { justify-content: center; padding: 12px 0 0; }.main { width: calc(100% - 66px); margin-left: 66px; }.hero { padding-left: 27px; }.hero-copy { width: 65%; }.hero-art { right: 2%; width: 31%; }.hero h1 { font-size: 36px; }.metrics-grid { grid-template-columns: repeat(2, 1fr); }.dashboard-grid, .lower-grid { grid-template-columns: 1fr; }.map-panel { min-height: 280px; }.map-wrap { height: 205px; }.route-panel { min-height: 265px; }.route-list { max-height: 102px; }.planner-results { grid-template-columns: 1fr; }.planner-route, .load-panel { min-height: auto; }.planner-map-wrap { height: 250px; } }
+@media (max-width: 560px) { html { min-width: 360px; }.main { width: calc(100% - 56px); margin-left: 56px; padding-right: 13px; padding-left: 13px; }.sidebar { width: 56px; padding-right: 6px; padding-left: 6px; }.topbar { height: 56px; }.top-actions { gap: 10px; }.live-label { font-size: 7px; }.hero { min-height: 300px; align-items: flex-start; margin-top: 13px; padding: 25px 20px; }.hero-copy { width: 100%; }.hero h1 { font-size: 34px; }.hero-copy > p { max-width: 300px; font-size: 11px; }.hero-art { right: 0; bottom: -19px; top: auto; width: 54%; opacity: .62; transform: none; }.art-center { width: 125px; height: 125px; }.art-core { width: 65px; height: 65px; }.ring-one { width: 115px; height: 70px; }.ring-two { width: 160px; height: 85px; }.ring-three { width: 185px; height: 98px; }.hero-actions { position: relative; z-index: 2; gap: 10px; }.hero-note { max-width: 120px; line-height: 1.5; }.section-heading { align-items: flex-start; gap: 10px; }.section-heading h2 { font-size: 14px; }.dataset-control { gap: 6px; padding: 0 6px; }.dataset-control > span { font-size: 7px; }.dataset-control select { min-width: 60px; font-size: 9px; }.metric-card { min-height: 105px; padding: 11px 10px; }.metric-top { font-size: 7px; }.metric-value { font-size: 24px; }.metric-caption { font-size: 8px; }.panel-heading { padding-right: 12px; padding-left: 12px; }.map-legend { gap: 7px; font-size: 7px; }.map-wrap { height: 174px; padding-right: 4px; padding-left: 4px; }.map-footer { padding-right: 10px; padding-left: 10px; font-size: 7px; }.footer { gap: 8px; font-size: 7px; }.footer span:last-child { font-size: 6px; }.page-intro { margin-top: 24px; }.page-intro h1 { font-size: 39px; }.planner-controls { display: grid; grid-template-columns: 1fr 1fr; align-items: end; }.planner-controls label { min-width: 0; }.planner-controls .button { grid-column: 1 / -1; }.planner-status { grid-column: 1 / -1; margin: -4px 0 0; }.algorithm-flow { gap: 5px; padding: 12px 8px; font-size: 6px; }.algorithm-flow i { font-size: 10px; }.algorithm-grid { grid-template-columns: 1fr; }.algorithm-card { min-height: 195px; }.benchmark-toolbar { align-items: flex-start; gap: 10px; padding: 13px 11px; }.benchmark-toolbar h3 { max-width: 180px; font-size: 12px; }.benchmark-toolbar .button { height: 33px; gap: 6px; padding: 0 8px; font-size: 8px; white-space: nowrap; }.benchmark-panel { padding: 12px; }.benchmark-legend { flex-wrap: wrap; gap: 9px 14px; font-size: 8px; }.benchmark-chart svg { height: 190px; }.benchmark-table-wrap .table-wrap { margin: 0; }.benchmark-table-wrap th, .benchmark-table-wrap td { padding-right: 9px; padding-left: 9px; }.pipeline-note { padding: 14px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } #ether, .shooting-stars { display: none; } }
+
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f3f6f1;
+  --panel: rgba(255, 255, 255, .92);
+  --panel-soft: rgba(255, 255, 255, .8);
+  --line: rgba(35, 57, 41, .11);
+  --line-strong: rgba(35, 57, 41, .2);
+  --text: #1d2921;
+  --muted: #64736a;
+  --subtle: #88948b;
+  --lime: #628b34;
+  --green: #418769;
+  --violet: #7960bb;
+  --blue: #347da3;
+  --orange: #bb7043;
+  --map-road: #819389;
+  --map-route: #628b34;
+  --map-node: #566a5d;
+  --star-tail: rgba(79, 120, 63, .42);
+  --star-head: rgba(71, 108, 48, .9);
+}
+
+html[data-theme="light"] body { background: var(--bg); }
+html[data-theme="light"] #ether { opacity: .1; mix-blend-mode: multiply; }
+html[data-theme="light"] .shooting-star { filter: drop-shadow(0 0 4px rgba(79,120,63,.18)); }
+html[data-theme="light"] .ambient-one { opacity: .07; }
+html[data-theme="light"] .ambient-two { opacity: .045; }
+html[data-theme="light"] .sidebar { border-color: var(--line); background: rgba(250, 252, 248, .9); }
+html[data-theme="light"] .brand-copy { color: #23332a; }
+html[data-theme="light"] .brand-copy span { color: #728078; }
+html[data-theme="light"] .workspace-label { color: #87948a; }
+html[data-theme="light"] .side-nav a { color: #627168; }
+html[data-theme="light"] .side-nav a:hover { color: #26382c; background: rgba(45, 80, 51, .05); }
+html[data-theme="light"] .side-nav a.active { color: #4e7627; border-color: rgba(98, 139, 52, .16); background: rgba(98, 139, 52, .09); }
+html[data-theme="light"] .nav-icon { color: #74837a; }
+html[data-theme="light"] .side-nav a.active .nav-icon { color: #4e7627; }
+html[data-theme="light"] .status-card { border-color: var(--line); background: rgba(255,255,255,.68); }
+html[data-theme="light"] .status-card strong, html[data-theme="light"] .profile strong { color: #34443a; }
+html[data-theme="light"] .status-card small, html[data-theme="light"] .profile small { color: #849188; }
+html[data-theme="light"] .profile { border-color: var(--line); }
+html[data-theme="light"] .avatar { border-color: rgba(104, 87, 155, .18); color: #68579b; background: linear-gradient(140deg, #f1edfc, #e6edf0); }
+html[data-theme="light"] .main { color: var(--text); }
+html[data-theme="light"] .topbar { border-color: var(--line); }
+html[data-theme="light"] .breadcrumbs { color: #748178; }
+html[data-theme="light"] .breadcrumbs i { color: #a4aea7; }
+html[data-theme="light"] .breadcrumbs strong { color: #35443a; }
+html[data-theme="light"] .live-label { color: #5b6b60; }
+html[data-theme="light"] .icon-button { border-color: var(--line); color: #52645a; background: rgba(255,255,255,.72); }
+html[data-theme="light"] .icon-button:hover { border-color: rgba(98,139,52,.35); color: #4e7627; }
+html[data-theme="light"] .top-avatar { border-color: rgba(98,139,52,.2); color: #4e7627; background: rgba(98,139,52,.1); }
+html[data-theme="light"] .hero { border-color: rgba(39,70,45,.13); background: linear-gradient(110deg, rgba(255,255,255,.97), rgba(241,247,237,.94) 56%, rgba(232,242,231,.92)); box-shadow: 0 9px 28px rgba(47,73,48,.045); }
+html[data-theme="light"] .hero::after { background: radial-gradient(ellipse at 78% 48%, rgba(83,169,135,.13), transparent 39%); }
+html[data-theme="light"] .eyebrow { color: #718076; }
+html[data-theme="light"] .hero h1, html[data-theme="light"] .page-intro h1 { color: #202d24; }
+html[data-theme="light"] .hero h1 em, html[data-theme="light"] .page-intro h1 em { color: #628b34; }
+html[data-theme="light"] .hero-copy > p, html[data-theme="light"] .page-intro > p { color: #69786e; }
+html[data-theme="light"] .button-primary { color: #fff; background: #527a2c; box-shadow: 0 4px 16px rgba(72,113,42,.16); }
+html[data-theme="light"] .hero-note { color: #718076; }
+html[data-theme="light"] .tiny-spark { color: #628b34; }
+html[data-theme="light"] .art-core { border-color: rgba(82,141,100,.42); background: radial-gradient(circle at 35% 33%, rgba(192,225,171,.68), rgba(110,170,135,.32) 38%, rgba(137,184,147,.1) 69%, transparent 72%); box-shadow: 0 0 39px rgba(92,154,119,.15), inset 0 0 18px rgba(100,166,121,.19); }
+html[data-theme="light"] .art-ring { border-color: rgba(94,147,107,.26); }
+html[data-theme="light"] .ring-three { border-color: rgba(94,147,107,.17); }
+html[data-theme="light"] .art-orbit { border-color: rgba(94,147,107,.16); }
+html[data-theme="light"] .art-label { color: rgba(63,100,72,.72); }
+html[data-theme="light"] .section-heading h2, html[data-theme="light"] .panel-heading h3, html[data-theme="light"] .benchmark-toolbar h3, html[data-theme="light"] .pipeline-note h3, html[data-theme="light"] .algorithm-card h3 { color: #27372c; }
+html[data-theme="light"] .dataset-control { border-color: var(--line); background: rgba(255,255,255,.84); }
+html[data-theme="light"] .dataset-control > span { color: #748178; }
+html[data-theme="light"] .dataset-control select { color: #35443a; }
+html[data-theme="light"] .dataset-control select option, html[data-theme="light"] select option { color: #26372c; background: #fff; }
+html[data-theme="light"] .metric-card, html[data-theme="light"] .panel { border-color: var(--line); background: var(--panel); box-shadow: 0 3px 14px rgba(44,68,48,.035); }
+html[data-theme="light"] .metric-top { color: #718076; }
+html[data-theme="light"] .metric-value { color: #26362b; }
+html[data-theme="light"] .metric-value small, html[data-theme="light"] .metric-caption { color: #77857b; }
+html[data-theme="light"] .metric-trend { color: #4c8b59; }
+html[data-theme="light"] .icon-violet { color: #7960bb; background: rgba(121,96,187,.09); }
+html[data-theme="light"] .icon-lime { color: #557b2c; background: rgba(98,139,52,.1); }
+html[data-theme="light"] .icon-orange { color: #bb7043; background: rgba(187,112,67,.1); }
+html[data-theme="light"] .icon-blue { color: #347da3; background: rgba(52,125,163,.1); }
+html[data-theme="light"] .map-legend, html[data-theme="light"] .map-footer { color: #6f7e73; }
+html[data-theme="light"] .map-panel, html[data-theme="light"] .route-panel { background: rgba(255,255,255,.89); }
+html[data-theme="light"] .map-footer { border-color: rgba(35,57,41,.07); }
+html[data-theme="light"] .map-watermark { color: #859389; }
+html[data-theme="light"] .map-watermark span { color: #628b34; }
+html[data-theme="light"] .route-summary { border-color: rgba(35,57,41,.08); background: rgba(53,91,58,.035); }
+html[data-theme="light"] .route-summary-stat strong { color: #293a2e; }
+html[data-theme="light"] .route-summary-stat > span { color: #748178; }
+html[data-theme="light"] .route-summary-divider { background: var(--line-strong); }
+html[data-theme="light"] .route-stop + .route-stop { border-color: rgba(35,57,41,.07); }
+html[data-theme="light"] .stop-number { border-color: rgba(98,139,52,.28); color: #557b2c; }
+html[data-theme="light"] .stop-name { color: #405047; }
+html[data-theme="light"] .stop-distance { color: #78867c; }
+html[data-theme="light"] .route-cta { border-color: var(--line); color: #526158; }
+html[data-theme="light"] .text-link, html[data-theme="light"] .table-link { color: #527b2b; }
+html[data-theme="light"] .count-pill { border-color: rgba(98,139,52,.17); color: #52772f; background: rgba(98,139,52,.07); }
+html[data-theme="light"] .micro-badge { border-color: var(--line); color: #657369; background: rgba(53,91,58,.04); }
+html[data-theme="light"] th { border-color: rgba(35,57,41,.09); color: #708076; }
+html[data-theme="light"] td { border-color: rgba(35,57,41,.065); color: #4a594f; }
+html[data-theme="light"] td .parcel-id { color: #34463a; }
+html[data-theme="light"] .priority-cell { color: #806b30; }
+html[data-theme="light"] .deadline-cell { color: #69786e; }
+html[data-theme="light"] .status-chip { color: #4d772c; background: rgba(98,139,52,.09); }
+html[data-theme="light"] .status-chip.idle { color: #78857c; background: rgba(53,91,58,.055); }
+html[data-theme="light"] .status-chip.idle::before { background: #96a39a; }
+html[data-theme="light"] .timing-name { color: #59685e; }
+html[data-theme="light"] .timing-track, html[data-theme="light"] .meter-track { background: rgba(46,70,50,.1); }
+html[data-theme="light"] .timing-value { color: #65746a; }
+html[data-theme="light"] .timing-note { border-color: var(--line); color: #748178; }
+html[data-theme="light"] .timing-note span { color: #708a3d; }
+html[data-theme="light"] .footer { color: #748178; }
+html[data-theme="light"] .footer i { color: #628b34; }
+html[data-theme="light"] .planner-controls select, html[data-theme="light"] .input-with-unit { border-color: var(--line-strong); color: #34443a; background: rgba(255,255,255,.84); }
+html[data-theme="light"] .planner-controls label, html[data-theme="light"] .planner-status { color: #69786e; }
+html[data-theme="light"] .input-with-unit input { color: #26372c; }
+html[data-theme="light"] .input-with-unit span { color: #748178; }
+html[data-theme="light"] .itinerary-stop { border-color: var(--line); color: #46564b; background: rgba(48,83,52,.035); }
+html[data-theme="light"] .itinerary-stop b, html[data-theme="light"] .manifest-total strong { color: #527b2b; }
+html[data-theme="light"] .load-meter-label { color: #718076; }
+html[data-theme="light"] .load-meter-label strong { color: #405047; }
+html[data-theme="light"] .manifest-total { border-color: var(--line); color: #69786e; }
+html[data-theme="light"] .algorithm-flow { border-color: var(--line); color: #536258; background: rgba(255,255,255,.78); }
+html[data-theme="light"] .algorithm-flow i { color: #628b34; }
+html[data-theme="light"] .algorithm-index { color: #758279; }
+html[data-theme="light"] .algorithm-index span { color: #708076; }
+html[data-theme="light"] .algorithm-card p, html[data-theme="light"] .pipeline-note p { color: #69786e; }
+html[data-theme="light"] .algorithm-foot { border-color: var(--line); color: #748178; }
+html[data-theme="light"] .glyph-violet { color: #7960bb; background: rgba(121,96,187,.07); }
+html[data-theme="light"] .glyph-lime { color: #557b2c; background: rgba(98,139,52,.07); }
+html[data-theme="light"] .glyph-blue { color: #347da3; background: rgba(52,125,163,.07); }
+html[data-theme="light"] .glyph-orange { color: #bb7043; background: rgba(187,112,67,.07); }
+html[data-theme="light"] .note-icon { border-color: rgba(98,139,52,.2); color: #527b2b; background: rgba(98,139,52,.08); }
+html[data-theme="light"] .benchmark-legend { border-color: var(--line); color: #637269; }
+html[data-theme="light"] .empty-chart { color: #77857c; }
+html[data-theme="light"] .empty-chart > span { color: #628b34; }
+html[data-theme="light"] .empty-chart strong { color: #34453a; }
+html[data-theme="light"] .empty-chart p, html[data-theme="light"] .empty-table { color: #718076; }
+html[data-theme="light"] .benchmark-table-wrap .panel-heading { color: var(--text); }
+html[data-theme="light"] .benchmark-chart svg text { fill: #637269; }
+html[data-theme="light"] .toast { border-color: rgba(180,60,60,.2); color: #8d2929; background: rgba(255,246,244,.97); }
+html[data-theme="light"] .planner-route, html[data-theme="light"] .load-panel, html[data-theme="light"] .benchmark-panel, html[data-theme="light"] .benchmark-table-wrap { background: rgba(255,255,255,.92); }
+
+html[data-theme="light"] .theme-toggle { color: #7b681f; }
+
+body { font-size: 14px; }
+.workspace-label, .eyebrow, .live-label { font-size: 10px; }
+.brand-copy { font-size: 16px; }
+.side-nav a { font-size: 13px; }
+.status-card strong, .profile strong { font-size: 11px; }
+.status-card small, .profile small, .breadcrumbs { font-size: 11px; }
+.hero h1, .page-intro h1 { font-size: clamp(35px, 3.8vw, 50px); }
+.hero-copy > p, .page-intro > p { font-size: 14px; }
+.section-heading h2 { font-size: 19px; }
+.panel-heading h3, .benchmark-toolbar h3, .pipeline-note h3 { font-size: 15px; }
+.metric-top, th, .algorithm-foot, .micro-badge { font-size: 9px; }
+.metric-value { font-size: 30px; }
+.metric-caption, .route-stop .stop-name, .map-legend, .map-footer { font-size: 10px; }
+.text-link, .route-cta, .table-link, .planner-controls label, .planner-status { font-size: 11px; }
+td { font-size: 11px; }
+.route-summary-stat > span, .count-pill, .status-chip { font-size: 9px; }
+.timing-name, .benchmark-legend, .algorithm-card p, .pipeline-note p { font-size: 11px; }
+.timing-value, .stop-distance, .algorithm-index, .algorithm-index span { font-size: 9px; }
+.button { min-height: 42px; padding-right: 17px; padding-left: 17px; font-size: 12px; }
+.icon-button { width: 34px; height: 34px; font-size: 19px; }
+.input-with-unit input, .dataset-control select { font-size: 12px; }
+.benchmark-toolbar .button { min-height: 38px; }
+.empty-chart p { font-size: 11px; }
+.footer { font-size: 9px; }
+
+@media (max-width: 560px) {
+  .hero h1, .page-intro h1 { font-size: 36px; }
+  .hero-copy > p, .page-intro > p { font-size: 13px; }
+  .section-heading h2 { font-size: 16px; }
+  .metric-value { font-size: 27px; }
+  .benchmark-toolbar .button { padding-right: 9px; padding-left: 9px; font-size: 10px; }
+}
+    </style>
+  </head>
+  <body>
+    <canvas id="ether" aria-hidden="true"></canvas>
+    <div class="ambient ambient-one" aria-hidden="true"></div>
+    <div class="ambient ambient-two" aria-hidden="true"></div>
+    <div class="shooting-stars" aria-hidden="true"><span class="shooting-star"></span><span class="shooting-star"></span><span class="shooting-star"></span><span class="shooting-star"></span><span class="shooting-star"></span><span class="shooting-star"></span></div>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#/overview" aria-label="Courier Planner home">
+          <span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 22.5 16 5l11 17.5H5Z"/><path d="M10 22.5 16 13l6 9.5"/><circle cx="16" cy="24.5" r="2.5"/></svg></span>
+          <span class="brand-copy">courier<span>planner</span></span>
+        </a>
+        <div class="workspace-label">WORKSPACE</div>
+        <nav class="side-nav" aria-label="Main navigation">
+          <a href="#/overview" data-route="overview"><span class="nav-icon">◫</span>Overview</a>
+          <a href="#/planner" data-route="planner"><span class="nav-icon">⌁</span>Route studio</a>
+          <a href="#/algorithms" data-route="algorithms"><span class="nav-icon">⌘</span>Algorithms</a>
+          <a href="#/benchmarks" data-route="benchmarks"><span class="nav-icon">◷</span>Benchmarks</a>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="status-card"><span class="status-dot" id="engine-status-dot"></span><div><strong id="engine-status-label">Checking service</strong><small id="engine-status-detail">Frontend + backend</small></div><span class="status-ping" id="engine-status-ping"></span></div>
+          <div class="profile"><div class="avatar">CP</div><div class="profile-copy"><strong>Dispatch desk</strong><small>Local workspace</small></div><span class="profile-more">···</span></div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div class="breadcrumbs"><span>Workspace</span><i>/</i><strong id="page-crumb">Overview</strong></div>
+          <div class="top-actions"><span class="live-label"><span class="status-dot"></span> SYSTEM LIVE</span><button class="icon-button theme-toggle" id="theme-toggle" aria-label="Switch to light mode" title="Switch to light mode"><span aria-hidden="true">☼</span></button><button class="icon-button" id="motion-toggle" aria-label="Toggle background motion" title="Toggle background motion"><span>◌</span></button><div class="top-avatar">S</div></div>
+        </header>
+
+        <section class="view active" id="view-overview">
+          <div class="hero">
+            <div class="hero-copy">
+              <div class="eyebrow"><span class="eyebrow-line"></span> LAST-MILE, REIMAGINED</div>
+              <h1>Every parcel.<br><em>One smarter route.</em></h1>
+              <p>Turn a tangle of deliveries into a beautifully optimized plan. Less guesswork, more forward motion.</p>
+              <div class="hero-actions"><a class="button button-primary" href="#/planner">Plan a delivery <span>↗</span></a><span class="hero-note"><span class="tiny-spark">✳</span> Powered by four classic algorithms</span></div>
+            </div>
+            <div class="hero-art" aria-hidden="true">
+              <div class="art-orbit orbit-a"></div><div class="art-orbit orbit-b"></div>
+              <div class="art-center"><div class="art-core"></div><span class="art-ring ring-one"></span><span class="art-ring ring-two"></span><span class="art-ring ring-three"></span></div>
+              <span class="art-label label-a">SMART<br>SEQUENCING</span><span class="art-label label-b">LIVE<br>OPTIMIZATION</span>
+            </div>
+          </div>
+
+          <div class="section-heading"><div><div class="eyebrow">YOUR DISPATCH SNAPSHOT</div><h2>The numbers that move you.</h2></div><div class="dataset-control"><span>DATASET</span><select id="dataset-select" aria-label="Choose dataset"></select></div></div>
+          <div class="metrics-grid">
+            <article class="metric-card"><div class="metric-top"><span>PARCELS IN QUEUE</span><span class="metric-icon icon-violet">▤</span></div><div class="metric-value" id="metric-parcels">—</div><div class="metric-foot"><span class="metric-caption">Ready to be prioritized</span><span class="metric-trend">↗</span></div><div class="metric-line line-violet"></div></article>
+            <article class="metric-card"><div class="metric-top"><span>LOAD UTILIZATION</span><span class="metric-icon icon-lime">◉</span></div><div class="metric-value"><span id="metric-utilization">—</span><small>%</small></div><div class="metric-foot"><span class="metric-caption" id="metric-capacity">Calculating capacity</span><span class="metric-trend">↗</span></div><div class="metric-line line-lime"></div></article>
+            <article class="metric-card"><div class="metric-top"><span>PRIORITY SECURED</span><span class="metric-icon icon-orange">✳</span></div><div class="metric-value" id="metric-priority">—</div><div class="metric-foot"><span class="metric-caption">Maximum value in this load</span><span class="metric-trend">↗</span></div><div class="metric-line line-orange"></div></article>
+            <article class="metric-card"><div class="metric-top"><span>OPTIMIZED DISTANCE</span><span class="metric-icon icon-blue">⌁</span></div><div class="metric-value"><span id="metric-distance">—</span><small>km</small></div><div class="metric-foot"><span class="metric-caption" id="metric-stops">Route starts at depot</span><span class="metric-trend">↗</span></div><div class="metric-line line-blue"></div></article>
+          </div>
+
+          <div class="dashboard-grid">
+            <article class="panel map-panel">
+              <div class="panel-heading"><div><div class="eyebrow">NETWORK VISUALIZATION</div><h3>Delivery constellation</h3></div><div class="map-legend"><span><i class="legend-dot depot"></i>Depot</span><span><i class="legend-dot stop"></i>Drop-off</span><span><i class="legend-route"></i>Optimized route</span></div></div>
+              <div class="map-wrap"><svg id="route-map" viewBox="0 0 720 300" role="img" aria-label="Road network and optimized delivery route"></svg><div class="map-watermark">ROUTE / 0<span id="map-stop-count">—</span></div></div>
+              <div class="map-footer"><span><span class="status-dot"></span> Network connected</span><span id="map-summary">Loading route geometry…</span></div>
+            </article>
+            <article class="panel route-panel">
+              <div class="panel-heading"><div><div class="eyebrow">NEXT BEST ROUTE</div><h3>Delivery sequence</h3></div><a class="text-link" href="#/planner">Full route <span>↗</span></a></div>
+              <div class="route-summary"><div class="route-summary-stat"><strong id="route-stop-number">—</strong><span>STOPS</span></div><div class="route-summary-divider"></div><div class="route-summary-stat"><strong id="route-distance-number">—<small> km</small></strong><span>TOTAL DISTANCE</span></div></div>
+              <div class="route-list" id="route-list"></div>
+              <a class="route-cta" href="#/planner">Explore route details <span>→</span></a>
+            </article>
+          </div>
+          <div class="dashboard-grid lower-grid">
+            <article class="panel parcels-panel"><div class="panel-heading"><div><div class="eyebrow">SMART LOAD SELECTION</div><h3>Priority parcels</h3></div><span class="count-pill" id="parcel-count-pill">— selected</span></div><div class="table-wrap"><table><thead><tr><th>PARCEL</th><th>DESTINATION</th><th>WEIGHT</th><th>PRIORITY</th><th>DEADLINE</th><th>STATUS</th></tr></thead><tbody id="parcel-rows"></tbody></table></div><a class="table-link" href="#/planner">View all parcels <span>→</span></a></article>
+            <article class="panel timing-panel"><div class="panel-heading"><div><div class="eyebrow">COMPUTE PROFILE</div><h3>Pipeline performance</h3></div><span class="micro-badge">LIVE RUN</span></div><div class="timing-list" id="timing-list"></div><div class="timing-note"><span>ⓘ</span> Execution times vary by machine and dataset size.</div></article>
+          </div>
+          <footer class="footer"><span>Built for better routes.</span><span>COURIER PLANNER <i>·</i> ALGORITHM STUDIO</span></footer>
+        </section>
+
+        <section class="view" id="view-planner">
+          <div class="page-intro"><div class="eyebrow"><span class="eyebrow-line"></span> ROUTE STUDIO</div><h1>Make every stop<br><em>count.</em></h1><p>Choose a dataset and van capacity. The planner will sort, pack, and route your deliveries using the actual Python algorithm pipeline.</p></div>
+          <div class="planner-controls panel"><label>Dataset<select id="planner-dataset"></select></label><label>Van capacity <div class="input-with-unit"><input id="capacity-input" type="number" min="0" step="1"><span>kg</span></div></label><button class="button button-primary" id="run-plan">Generate route <span>↗</span></button><span class="planner-status" id="planner-status">Results are computed by the local Python backend.</span></div>
+          <div class="planner-results">
+            <article class="panel planner-route"><div class="panel-heading"><div><div class="eyebrow">YOUR OPTIMIZED ROUTE</div><h3>Road-by-road itinerary</h3></div><span class="micro-badge" id="planner-route-badge">READY</span></div><div class="planner-map-wrap"><svg id="planner-map" viewBox="0 0 720 300" role="img" aria-label="Optimized route map"></svg></div><div class="itinerary" id="itinerary"></div></article>
+            <article class="panel load-panel"><div class="panel-heading"><div><div class="eyebrow">OPTIMAL LOAD</div><h3>Van manifest</h3></div><span class="count-pill" id="manifest-count">—</span></div><div class="load-meter"><div class="load-meter-label"><span>CAPACITY USED</span><strong id="load-meter-label">—</strong></div><div class="meter-track"><span id="load-meter-fill"></span></div></div><div class="table-wrap"><table><thead><tr><th>PARCEL</th><th>DEST.</th><th>KG</th><th>PRIORITY</th></tr></thead><tbody id="manifest-rows"></tbody></table></div><div class="manifest-total"><span>Selected priority</span><strong id="manifest-priority">—</strong></div></article>
+          </div>
+        </section>
+
+        <section class="view" id="view-algorithms">
+          <div class="page-intro"><div class="eyebrow"><span class="eyebrow-line"></span> THE ENGINE ROOM</div><h1>Four algorithms.<br><em>One fluent plan.</em></h1><p>Each stage hands a better-shaped problem to the next—turning raw deliveries into a practical route.</p></div>
+          <div class="algorithm-flow"><span>PARCEL QUEUE</span><i>→</i><span>SMART LOAD</span><i>→</i><span>ROAD DISTANCES</span><i>→</i><span>DELIVERY TOUR</span></div>
+          <div class="algorithm-grid">
+            <article class="panel algorithm-card"><div class="algorithm-index">01 <span>O(n log n)</span></div><div class="algorithm-glyph glyph-violet">↕</div><h3>Merge sort</h3><p>Orders parcels by earliest deadline, then highest priority. Stable sorting keeps equivalent deliveries predictable.</p><div class="algorithm-foot"><span>PRIORITIZATION</span><span>STABLE · GUARANTEED</span></div></article>
+            <article class="panel algorithm-card"><div class="algorithm-index">02 <span>O(n · W)</span></div><div class="algorithm-glyph glyph-lime">▣</div><h3>0/1 knapsack</h3><p>Dynamic programming finds the highest-value combination of parcels that fits the van’s weight capacity.</p><div class="algorithm-foot"><span>LOAD OPTIMIZATION</span><span>EXACT · DYNAMIC PROGRAMMING</span></div></article>
+            <article class="panel algorithm-card"><div class="algorithm-index">03 <span>O((V+E) log V)</span></div><div class="algorithm-glyph glyph-blue">⌖</div><h3>Dijkstra</h3><p>Computes the shortest real road path between every selected stop and keeps predecessors for turn-by-turn paths.</p><div class="algorithm-foot"><span>SHORTEST PATHS</span><span>MIN-HEAP · NON-NEGATIVE</span></div></article>
+            <article class="panel algorithm-card"><div class="algorithm-index">04 <span>O(k²)</span></div><div class="algorithm-glyph glyph-orange">⟳</div><h3>Nearest neighbor</h3><p>Builds a quick delivery tour by repeatedly visiting the closest unvisited stop, then returning to the depot.</p><div class="algorithm-foot"><span>ROUTE PLANNING</span><span>FAST · APPROXIMATION</span></div></article>
+          </div>
+          <div class="panel pipeline-note"><div class="note-icon">✳</div><div><div class="eyebrow">WHY THIS ORDER?</div><h3>Every step makes the next one smaller.</h3><p>The packing decision identifies which destinations matter. The shortest-path graph then gives the route planner realistic distances only between those stops—so computation goes where the deliveries are.</p></div></div>
+        </section>
+
+        <section class="view" id="view-benchmarks">
+          <div class="page-intro"><div class="eyebrow"><span class="eyebrow-line"></span> PERFORMANCE LAB</div><h1>Speed, measured<br><em>in real time.</em></h1><p>Compare the four algorithm stages across every bundled dataset. Each number comes from a live run on your local Python backend.</p></div>
+          <div class="benchmark-toolbar panel"><div><div class="eyebrow">DATASET COMPARISON</div><h3>Execution time by pipeline stage</h3></div><button class="button button-primary" id="run-benchmark">Run benchmark <span>↗</span></button></div>
+          <div class="panel benchmark-panel"><div class="benchmark-chart" id="benchmark-chart"><div class="empty-chart"><span>◷</span><strong>Ready when you are.</strong><p>Run a benchmark to measure sort, knapsack, shortest paths, and route planning across all datasets.</p></div></div><div class="benchmark-legend"><span><i class="legend-color color-violet"></i>Merge sort</span><span><i class="legend-color color-lime"></i>Knapsack</span><span><i class="legend-color color-blue"></i>Dijkstra</span><span><i class="legend-color color-orange"></i>Nearest neighbor</span></div></div>
+          <div class="benchmark-table-wrap panel"><div class="panel-heading"><div><div class="eyebrow">RUN DETAILS</div><h3>Stage timings</h3></div><span class="micro-badge" id="benchmark-badge">AWAITING RUN</span></div><div class="table-wrap"><table><thead><tr><th>DATASET</th><th>PARCELS</th><th>SORT</th><th>KNAPSACK</th><th>DIJKSTRA</th><th>NEAREST NEIGHBOR</th></tr></thead><tbody id="benchmark-rows"><tr><td class="empty-table" colspan="6">Run a benchmark to populate measured timings.</td></tr></tbody></table></div></div>
+        </section>
+      </main>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script>
+const stageInfo = [
+  { key: "sort", label: "Merge sort", color: "#b6a1ff" },
+  { key: "knapsack", label: "Knapsack", color: "#c3f36b" },
+  { key: "dijkstra", label: "Dijkstra", color: "#82c9f1" },
+  { key: "tsp", label: "Nearest neighbor", color: "#f2ad78" },
+];
+
+const state = { datasets: [], plan: null, route: "overview", motion: true };
+const $ = (selector) => document.querySelector(selector);
+const $$ = (selector) => [...document.querySelectorAll(selector)];
+let startFluidAnimation = () => {};
+let healthCheckRunning = false;
+
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  const isLight = theme === "light";
+  const button = $("#theme-toggle");
+  const label = isLight ? "Switch to dark mode" : "Switch to light mode";
+  button.setAttribute("aria-label", label);
+  button.setAttribute("title", label);
+  button.innerHTML = `<span aria-hidden="true">${isLight ? "☾" : "☼"}</span>`;
+  document.querySelector('meta[name="theme-color"]').content = isLight ? "#f3f6f1" : "#090e11";
+  try {
+    localStorage.setItem("courier-theme", theme);
+  } catch {
+    // Theme changes still apply for the current page if storage is unavailable.
+  }
+}
+
+function escapeText(value) {
+  return String(value).replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[character]);
+}
+
+function showError(message) {
+  const toast = $("#toast");
+  toast.textContent = message;
+  toast.classList.add("visible");
+  window.clearTimeout(showError.timeout);
+  showError.timeout = window.setTimeout(() => toast.classList.remove("visible"), 4200);
+}
+
+async function api(path, options = {}) {
+  let response;
+  try {
+    response = await fetch(path, {
+      headers: { "Content-Type": "application/json", ...options.headers },
+      ...options,
+    });
+  } catch {
+    throw new Error("The planner backend is unreachable. Start it with python server.py.");
+  }
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.error || `The request failed (${response.status}).`);
+  return payload;
+}
+
+function setRouteFromHash() {
+  const route = location.hash.replace(/^#\/?/, "") || "overview";
+  const known = ["overview", "planner", "algorithms", "benchmarks"];
+  state.route = known.includes(route) ? route : "overview";
+  $$(".view").forEach((view) => view.classList.toggle("active", view.id === `view-${state.route}`));
+  $$(".side-nav a").forEach((link) => link.classList.toggle("active", link.dataset.route === state.route));
+  $("#page-crumb").textContent = state.route === "planner" ? "Route studio" : state.route[0].toUpperCase() + state.route.slice(1);
+}
+
+function fillDatasetOptions() {
+  const options = state.datasets.map((dataset) => (
+    `<option value="${escapeText(dataset.id)}">${escapeText(dataset.id[0].toUpperCase() + dataset.id.slice(1))} · ${dataset.parcels} parcels</option>`
+  )).join("");
+  $("#dataset-select").innerHTML = options;
+  $("#planner-dataset").innerHTML = options;
+  $("#dataset-select").value = "small";
+  $("#planner-dataset").value = "small";
+  const selected = state.datasets.find((dataset) => dataset.id === "small") || state.datasets[0];
+  if (selected) $("#capacity-input").value = selected.capacity;
+}
+
+function selectedDatasetId() {
+  return $("#dataset-select").value;
+}
+
+function handleDatasetChange(event) {
+  const dataset = state.datasets.find((item) => item.id === event.target.value);
+  if (dataset) {
+    $("#planner-dataset").value = dataset.id;
+    $("#capacity-input").value = dataset.capacity;
+    loadPlan(dataset.id);
+  }
+}
+
+async function loadPlan(name, capacity) {
+  try {
+    const body = { dataset: name };
+    if (Number.isInteger(capacity)) body.capacity = capacity;
+    state.plan = await api("/api/plan", { method: "POST", body: JSON.stringify(body) });
+    renderPlan(state.plan);
+  } catch (error) {
+    showError(error.message);
+  }
+}
+
+function formatDuration(seconds) {
+  if (seconds < 0.001) return `${(seconds * 1_000_000).toFixed(1)} μs`;
+  if (seconds < 1) return `${(seconds * 1000).toFixed(2)} ms`;
+  return `${seconds.toFixed(2)} s`;
+}
+
+function renderPlan(plan) {
+  const utilization = plan.capacity ? Math.round((plan.totalWeight / plan.capacity) * 100) : 0;
+  $("#metric-parcels").textContent = plan.totalParcels.toLocaleString();
+  $("#metric-utilization").textContent = String(utilization);
+  $("#metric-capacity").textContent = `${plan.totalWeight} kg of ${plan.capacity} kg used`;
+  $("#metric-priority").textContent = plan.bestPriority.toLocaleString();
+  $("#metric-distance").textContent = Number(plan.totalDistance).toLocaleString(undefined, { maximumFractionDigits: 1 });
+  $("#metric-stops").textContent = `${Math.max(0, plan.route.length - 2)} delivery stops`;
+  $("#route-stop-number").textContent = String(Math.max(0, plan.route.length - 2));
+  $("#route-distance-number").innerHTML = `${Number(plan.totalDistance).toLocaleString(undefined, { maximumFractionDigits: 1 })}<small> km</small>`;
+  $("#parcel-count-pill").textContent = `${plan.selectedCount} selected`;
+  $("#map-stop-count").textContent = String(Math.max(0, plan.route.length - 2)).padStart(2, "0");
+  $("#map-summary").textContent = `${plan.nNodes} nodes · ${plan.edgeCount} roads`;
+
+  const routeStops = plan.route.map((node, index) => {
+    const isDepot = index === 0 || index === plan.route.length - 1;
+    const label = isDepot ? "Depot" : `Stop ${node}`;
+    const distance = index > 0 && plan.legs[index - 1] ? `${plan.legs[index - 1].distance} km` : "START";
+    return `<div class="route-stop"><span class="stop-number">${isDepot ? "D" : String(index).padStart(2, "0")}</span><span class="stop-name">${label}</span><span class="stop-distance">${distance}</span></div>`;
+  }).join("");
+  $("#route-list").innerHTML = routeStops || '<div class="route-stop"><span class="stop-number">D</span><span class="stop-name">No delivery stops</span><span class="stop-distance">START</span></div>';
+
+  const visibleParcels = plan.parcels.filter((parcel) => parcel.selected).slice(0, 5);
+  const fillRows = visibleParcels.length ? visibleParcels : plan.parcels.slice(0, 5);
+  $("#parcel-rows").innerHTML = fillRows.map((parcel) => parcelRow(parcel, true)).join("");
+  $("#timing-list").innerHTML = stageInfo.map((stage) => {
+    const value = plan.timings[stage.key];
+    const max = Math.max(...Object.values(plan.timings), 0.000001);
+    const width = Math.max(2, (value / max) * 100);
+    return `<div class="timing-row"><span class="timing-name">${stage.label}</span><span class="timing-track"><span class="timing-fill" style="display:block;width:${width}%;background:${stage.color}"></span></span><span class="timing-value">${formatDuration(value)}</span></div>`;
+  }).join("");
+  renderMap(plan, $("#route-map"));
+  renderPlanner(plan);
+}
+
+function parcelRow(parcel, showStatus) {
+  const status = parcel.selected
+    ? '<span class="status-chip">SELECTED</span>'
+    : '<span class="status-chip idle">QUEUED</span>';
+  return `<tr><td><span class="parcel-id">#${parcel.id}</span></td><td>Node ${parcel.dest}</td><td>${parcel.weight} kg</td><td class="priority-cell">${parcel.priority}</td><td class="deadline-cell">${parcel.deadline}h</td>${showStatus ? `<td>${status}</td>` : ""}</tr>`;
+}
+
+function createNodePositions(nodeCount, width = 720, height = 300) {
+  const centerX = width / 2;
+  const centerY = height / 2;
+  const positions = { 0: { x: centerX, y: centerY } };
+  for (let node = 1; node < nodeCount; node += 1) {
+    const angle = node * 2.399963 + 0.33;
+    const radius = 30 + Math.sqrt(node / Math.max(nodeCount - 1, 1)) * Math.min(width * 0.43, height * 0.43);
+    positions[node] = {
+      x: Math.max(21, Math.min(width - 21, centerX + Math.cos(angle) * radius)),
+      y: Math.max(19, Math.min(height - 19, centerY + Math.sin(angle) * radius * 0.72)),
+    };
+  }
+  return positions;
+}
+
+function renderMap(plan, svg) {
+  const positions = createNodePositions(plan.nNodes);
+  const styles = getComputedStyle(document.documentElement);
+  const roadColor = styles.getPropertyValue("--map-road").trim();
+  const routeColor = styles.getPropertyValue("--map-route").trim();
+  const nodeColor = styles.getPropertyValue("--map-node").trim();
+  const usedNodes = new Set(plan.legs.flatMap((leg) => leg.path));
+  const routeEdges = new Set();
+  plan.legs.forEach((leg) => {
+    for (let index = 0; index < leg.path.length - 1; index += 1) {
+      const a = leg.path[index];
+      const b = leg.path[index + 1];
+      routeEdges.add(a < b ? `${a}-${b}` : `${b}-${a}`);
+    }
+  });
+  const roads = plan.edges.map(([a, b]) => {
+    const start = positions[a];
+    const end = positions[b];
+    if (!start || !end) return "";
+    const key = a < b ? `${a}-${b}` : `${b}-${a}`;
+    const active = routeEdges.has(key);
+    return `<line x1="${start.x}" y1="${start.y}" x2="${end.x}" y2="${end.y}" stroke="${active ? routeColor : roadColor}" stroke-opacity="${active ? ".75" : ".32"}" stroke-width="${active ? "1.5" : ".8"}"${active ? ' stroke-dasharray="4 4"' : ""}/>`;
+  }).join("");
+  const nodes = Object.entries(positions).map(([id, point]) => {
+    const depot = id === "0";
+    const active = usedNodes.has(Number(id));
+    const radius = depot ? 5 : active ? 3.4 : 2;
+    return `<g><circle cx="${point.x}" cy="${point.y}" r="${radius + (depot ? 4 : 2)}" fill="${depot ? routeColor : nodeColor}" opacity="${depot ? ".12" : active ? ".09" : ".025"}"/><circle cx="${point.x}" cy="${point.y}" r="${radius}" fill="${depot ? routeColor : active ? routeColor : nodeColor}" opacity="${active || depot ? ".94" : ".48"}"/>${active || depot ? `<text x="${point.x + 7}" y="${point.y - 6}" fill="${depot ? routeColor : nodeColor}" font-size="7" font-family="DM Mono,monospace">${depot ? "DEPOT" : id}</text>` : ""}</g>`;
+  }).join("");
+  svg.innerHTML = `<defs><pattern id="grid-${svg.id}" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".7" fill="#9ab2a2" opacity=".14"/></pattern></defs><rect width="720" height="300" fill="url(#grid-${svg.id})"/>${roads}${nodes}`;
+}
+
+function renderPlanner(plan) {
+  $("#planner-dataset").value = plan.dataset;
+  $("#capacity-input").value = plan.capacity;
+  $("#planner-status").textContent = `Computed by the Python backend · ${plan.nNodes} nodes · ${plan.edgeCount} roads`;
+  $("#planner-route-badge").textContent = `${plan.selectedCount} PARCELS LOADED`;
+  $("#manifest-count").textContent = `${plan.selectedCount} parcels`;
+  $("#load-meter-label").textContent = `${plan.totalWeight} / ${plan.capacity} kg`;
+  $("#load-meter-fill").style.width = `${plan.capacity ? Math.min(100, (plan.totalWeight / plan.capacity) * 100) : 0}%`;
+  $("#manifest-priority").textContent = plan.bestPriority.toLocaleString();
+  $("#manifest-rows").innerHTML = plan.parcels.filter((parcel) => parcel.selected).map((parcel) => (
+    `<tr><td><span class="parcel-id">#${parcel.id}</span></td><td>Node ${parcel.dest}</td><td>${parcel.weight}</td><td class="priority-cell">${parcel.priority}</td></tr>`
+  )).join("") || '<tr><td class="empty-table" colspan="4">No parcels fit this capacity.</td></tr>';
+  $("#itinerary").innerHTML = plan.route.map((node, index) => (
+    `<span class="itinerary-stop"><b>${index === 0 || index === plan.route.length - 1 ? "DEPOT" : String(index).padStart(2, "0")}</b>${node === 0 ? "Node 0" : `Node ${node}`}</span>`
+  )).join("");
+  renderMap(plan, $("#planner-map"));
+}
+
+async function submitPlan() {
+  const button = $("#run-plan");
+  const capacity = Number($("#capacity-input").value);
+  if (!Number.isInteger(capacity) || capacity < 0) {
+    showError("Enter a non-negative whole-number van capacity.");
+    return;
+  }
+  button.classList.add("loading");
+  button.disabled = true;
+  button.innerHTML = 'Optimizing <span>…</span>';
+  try {
+    const plan = await api("/api/plan", {
+      method: "POST",
+      body: JSON.stringify({ dataset: $("#planner-dataset").value, capacity }),
+    });
+    state.plan = plan;
+    renderPlan(plan);
+  } catch (error) {
+    showError(error.message);
+  } finally {
+    button.classList.remove("loading");
+    button.disabled = false;
+    button.innerHTML = 'Generate route <span>↗</span>';
+  }
+}
+
+async function runBenchmark() {
+  const button = $("#run-benchmark");
+  button.classList.add("loading");
+  button.disabled = true;
+  button.innerHTML = 'Running benchmark <span>…</span>';
+  $("#benchmark-badge").textContent = "RUNNING";
+  try {
+    const result = await api("/api/benchmark", { method: "POST", body: "{}" });
+    renderBenchmark(result.runs);
+    $("#benchmark-badge").textContent = "3 RUN AVERAGE";
+  } catch (error) {
+    $("#benchmark-badge").textContent = "RUN FAILED";
+    showError(error.message);
+  } finally {
+    button.classList.remove("loading");
+    button.disabled = false;
+    button.innerHTML = 'Run benchmark <span>↗</span>';
+  }
+}
+
+function renderBenchmark(runs) {
+  const colors = stageInfo.map((stage) => stage.color);
+  const width = 720;
+  const height = 220;
+  const left = 52;
+  const right = 18;
+  const top = 14;
+  const bottom = 35;
+  const chartWidth = width - left - right;
+  const chartHeight = height - top - bottom;
+  const maxValue = Math.max(...runs.flatMap((run) => Object.values(run.timings)), 0.00001);
+  const maxExponent = Math.ceil(Math.log10(maxValue));
+  const minExponent = Math.min(-6, Math.floor(Math.log10(Math.min(...runs.flatMap((run) => Object.values(run.timings)).filter((value) => value > 0)))));
+  const baseline = 10 ** minExponent;
+  const mapY = (value) => top + chartHeight * (1 - (Math.log10(Math.max(value, baseline)) - minExponent) / Math.max(maxExponent - minExponent, 1));
+  let grid = "";
+  for (let exponent = minExponent; exponent <= maxExponent; exponent += 1) {
+    const y = mapY(10 ** exponent);
+    grid += `<line x1="${left}" y1="${y}" x2="${width - right}" y2="${y}" stroke="#d4e4d7" stroke-opacity=".09"/><text x="${left - 8}" y="${y + 3}" fill="#829086" font-size="8" text-anchor="end" font-family="DM Mono,monospace">${formatDuration(10 ** exponent)}</text>`;
+  }
+  const groupWidth = chartWidth / runs.length;
+  const barWidth = Math.min(24, groupWidth / (stageInfo.length + 2));
+  let bars = "";
+  runs.forEach((run, runIndex) => {
+    const groupCenter = left + groupWidth * (runIndex + 0.5);
+    stageInfo.forEach((stage, stageIndex) => {
+      const value = run.timings[stage.key];
+      const x = groupCenter + (stageIndex - 1.5) * (barWidth + 3) - barWidth / 2;
+      const y = mapY(value);
+      const barHeight = Math.max(2, top + chartHeight - y);
+      bars += `<rect x="${x}" y="${y}" width="${barWidth}" height="${barHeight}" rx="2" fill="${colors[stageIndex]}" opacity=".85"><title>${escapeText(run.dataset)} · ${stage.label}: ${formatDuration(value)}</title></rect>`;
+    });
+    bars += `<text x="${groupCenter}" y="${height - 13}" fill="#aab7ac" font-size="9" text-anchor="middle" font-family="DM Sans,sans-serif">${escapeText(run.dataset)} · ${run.parcels}</text>`;
+  });
+  $("#benchmark-chart").innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Logarithmic chart comparing execution times across datasets">${grid}${bars}</svg>`;
+  $("#benchmark-rows").innerHTML = runs.map((run) => (
+    `<tr><td><span class="parcel-id">${escapeText(run.dataset[0].toUpperCase() + run.dataset.slice(1))}</span></td><td>${run.parcels}</td>${stageInfo.map((stage) => `<td>${formatDuration(run.timings[stage.key])}</td>`).join("")}</tr>`
+  )).join("");
+}
+
+function updateEngineStatus(online, detail) {
+  $("#engine-status-label").textContent = online ? "Engine online" : "Service unavailable";
+  $("#engine-status-detail").textContent = detail;
+  $("#engine-status-dot").classList.toggle("offline", !online);
+  $("#engine-status-ping").classList.toggle("offline", !online);
+}
+
+async function checkServiceHealth() {
+  if (healthCheckRunning) return;
+  healthCheckRunning = true;
+  try {
+    const [frontendResponse, backendResponse] = await Promise.all([
+      fetch("/", { cache: "no-store" }),
+      fetch("/api/health", { cache: "no-store" }),
+    ]);
+    if (!frontendResponse.ok) throw new Error(`Frontend returned HTTP ${frontendResponse.status}.`);
+    if (!backendResponse.ok) throw new Error(`Backend returned HTTP ${backendResponse.status}.`);
+    const health = await backendResponse.json();
+    if (health.status !== "ok") throw new Error("Backend health check failed.");
+    updateEngineStatus(true, "Frontend + API · 5-minute checks");
+  } catch (error) {
+    updateEngineStatus(false, `Check failed; retrying in 5 min. ${error.message}`);
+  } finally {
+    healthCheckRunning = false;
+  }
+}
+
+function initFluid() {
+  const canvas = $("#ether");
+  if (!state.motion || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const gl = canvas.getContext("webgl", { alpha: true, antialias: false, powerPreference: "low-power" });
+  if (!gl) {
+    canvas.style.background = "radial-gradient(ellipse at 75% 16%, rgba(32,112,89,.2), transparent 40%)";
+    return;
+  }
+  const vertexSource = `
+    attribute vec2 position;
+    varying vec2 uv;
+    void main() {
+      uv = position * .5 + .5;
+      gl_Position = vec4(position, 0.0, 1.0);
+    }
+  `;
+  const fragmentSource = `
+    precision mediump float;
+    varying vec2 uv;
+    uniform vec2 resolution;
+    uniform float time;
+    uniform vec2 pointer;
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float noise(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                 mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+    }
+    float fbm(vec2 p) {
+      float value = 0.0, amplitude = .5;
+      for (int i = 0; i < 4; i++) {
+        value += amplitude * noise(p);
+        p = p * 2.03 + vec2(13.7, 9.2);
+        amplitude *= .5;
+      }
+      return value;
+    }
+    void main() {
+      vec2 p = (gl_FragCoord.xy - .5 * resolution) / min(resolution.x, resolution.y);
+      vec2 mouse = (pointer - .5 * resolution) / min(resolution.x, resolution.y);
+      float t = time * .065;
+      vec2 flow = p * 2.35 + vec2(fbm(p * 2.1 + t), fbm(p * 2.1 - t));
+      float field = fbm(flow * 1.45 + vec2(t * .22, -t * .31));
+      float liquid = smoothstep(.49, .78, field + .12 * sin(p.x * 2.3 + p.y * 1.7 + t));
+      float mouseHalo = exp(-length(p - mouse) * 2.4) * .15;
+      float edge = smoothstep(.11, .0, abs(field - .53));
+      vec3 deep = vec3(.035, .12, .095);
+      vec3 jade = vec3(.16, .43, .30);
+      vec3 mint = vec3(.40, .71, .47);
+      vec3 color = mix(deep, jade, liquid * .52 + edge * .23 + mouseHalo);
+      color += mint * edge * .075;
+      float vignette = smoothstep(1.25, .15, length(p * vec2(.85, .9)));
+      gl_FragColor = vec4(color * vignette, (liquid * .19 + edge * .08 + mouseHalo * .1) * vignette);
+    }
+  `;
+  const compile = (type, source) => {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      const error = gl.getShaderInfoLog(shader);
+      gl.deleteShader(shader);
+      throw new Error(`WebGL shader compilation failed: ${error}`);
+    }
+    return shader;
+  };
+  try {
+    const program = gl.createProgram();
+    gl.attachShader(program, compile(gl.VERTEX_SHADER, vertexSource));
+    gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fragmentSource));
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(`WebGL program linking failed: ${gl.getProgramInfoLog(program)}`);
+    gl.useProgram(program);
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+    const position = gl.getAttribLocation(program, "position");
+    gl.enableVertexAttribArray(position);
+    gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+    const resolution = gl.getUniformLocation(program, "resolution");
+    const time = gl.getUniformLocation(program, "time");
+    const pointer = gl.getUniformLocation(program, "pointer");
+    const cursor = { x: window.innerWidth * .75, y: window.innerHeight * .2 };
+    window.addEventListener("pointermove", (event) => { cursor.x = event.clientX; cursor.y = window.innerHeight - event.clientY; }, { passive: true });
+    const resize = () => {
+      const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+      canvas.width = Math.floor(window.innerWidth * ratio);
+      canvas.height = Math.floor(window.innerHeight * ratio);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+    };
+    window.addEventListener("resize", resize, { passive: true });
+    resize();
+    const start = performance.now();
+    let frame = 0;
+    const draw = (now) => {
+      if (document.hidden || document.documentElement.classList.contains("reduce-motion")) {
+        frame = 0;
+        return;
+      }
+      gl.uniform2f(resolution, canvas.width, canvas.height);
+      gl.uniform1f(time, (now - start) / 1000);
+      gl.uniform2f(pointer, cursor.x * (canvas.width / window.innerWidth), cursor.y * (canvas.height / window.innerHeight));
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      frame = window.requestAnimationFrame(draw);
+    };
+    const startDrawing = () => { if (!frame) frame = window.requestAnimationFrame(draw); };
+    const stopDrawing = () => { if (frame) window.cancelAnimationFrame(frame); frame = 0; };
+    startFluidAnimation = startDrawing;
+    window.addEventListener("visibilitychange", () => document.hidden ? stopDrawing() : startDrawing());
+    startDrawing();
+  } catch (error) {
+    console.error(error);
+    canvas.style.display = "none";
+  }
+}
+
+async function init() {
+  setRouteFromHash();
+  window.addEventListener("hashchange", setRouteFromHash);
+  $("#theme-toggle").addEventListener("click", () => {
+    setTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
+    if (state.plan) {
+      renderMap(state.plan, $("#route-map"));
+      renderMap(state.plan, $("#planner-map"));
+    }
+  });
+  setTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
+  window.setInterval(checkServiceHealth, 5 * 60 * 1000);
+  $("#dataset-select").addEventListener("change", handleDatasetChange);
+  $("#run-plan").addEventListener("click", submitPlan);
+  $("#run-benchmark").addEventListener("click", runBenchmark);
+  $("#planner-dataset").addEventListener("change", (event) => {
+    const dataset = state.datasets.find((item) => item.id === event.target.value);
+    if (dataset) $("#capacity-input").value = dataset.capacity;
+  });
+  $("#motion-toggle").addEventListener("click", () => {
+    document.documentElement.classList.toggle("reduce-motion");
+    const paused = document.documentElement.classList.contains("reduce-motion");
+    $("#motion-toggle").setAttribute("aria-label", paused ? "Resume background motion" : "Pause background motion");
+    if (!paused) startFluidAnimation();
+  });
+  try {
+    const health = await api("/api/health");
+    if (health.status !== "ok") throw new Error("The planner backend did not report a healthy status.");
+    updateEngineStatus(true, "Frontend + API · 5-minute checks");
+    const result = await api("/api/datasets");
+    state.datasets = result.datasets;
+    fillDatasetOptions();
+    await loadPlan("small");
+  } catch (error) {
+    updateEngineStatus(false, "Startup check failed; waiting for next health check.");
+    showError(error.message);
+    $("#planner-status").textContent = error.message;
+  }
+  initFluid();
+}
+
+init();
+
+    </script>
+  </body>
+</html>
