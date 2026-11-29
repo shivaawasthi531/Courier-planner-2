@@ -1,9 +1,17 @@
-# 🚚 Mini-Courier Planner
+# 🚚 Courier Planner
 
-**Course:** Design & Analysis of Algorithms (ETCCDA302) | **Type:** Capstone Assignment
-**University:** K.R. Mangalam University, Gurugram | **Language:** Python 3
+<div align="center">
+  <img src="assets/courier-planner-3d.svg" alt="Isometric 3D-style city map showing an optimized courier route, delivery van, and route metrics" width="100%">
+  <p><strong>Design & Analysis of Algorithms capstone · Python 3 · Gurugram, India</strong></p>
+  <p>
+    <a href="https://courier-planner.onrender.com/">Live dashboard</a>
+    · <a href="https://courier-planner.onrender.com/#/planner">Route studio</a>
+    · <a href="https://courier-planner.onrender.com/api/health">API health</a>
+  </p>
+  <p><strong>Sort the queue</strong> · <strong>Pack the van</strong> · <strong>Route every stop</strong></p>
+</div>
 
-A prototype courier-planning system that, given a list of parcels and a road network, decides **which parcels to load** for one trip and **in what order to deliver them**. It integrates sorting, dynamic programming, graph algorithms and an approximation heuristic into one pipeline, and benchmarks each stage.
+Courier Planner turns a parcel queue into a capacity-aware delivery plan. Explore classic algorithms on reproducible datasets, or try the Gurugram demo using OpenStreetMap-based road distances and route geometry.
 
 ---
 
@@ -50,7 +58,7 @@ The system answers three questions:
 |---|---|---|
 | Sorting | All parcels | Parcels ordered by earliest deadline, ties by higher priority |
 | Knapsack | Sorted parcels, van capacity | Selected parcel list + max total priority |
-| Dijkstra | Road graph, depot + destinations of selected parcels | Shortest distance (and path) between every pair of stops |
+| Dijkstra / OSRM | Synthetic graph or Gurugram road matrix | Shortest distance between selected stops and route geometry |
 | Nearest-Neighbor | Distance matrix | Delivery order starting and ending at the depot, total length |
 
 **Why this order?** The knapsack output decides *which destinations matter*, so graph processing and routing run only on the selected parcels' stops, not the whole city.
@@ -69,19 +77,20 @@ The system answers three questions:
 | `dest` | Node number of the delivery point in the graph |
 
 ### Graph
-- **Undirected, weighted** graph stored as an **adjacency list** (`dict: node -> [(neighbor, weight)]`).
-- **Node 0 is the depot.** Other nodes are customer locations.
-- Edge weights represent road distance (1–20 km).
-- The generator first builds a random spanning tree (guarantees the graph is connected), then adds extra random edges to create alternative routes.
+- The `small`, `medium`, and `large` datasets use an **undirected, weighted** adjacency list (`dict: node -> [(neighbor, weight)]`).
+- **Node 0 is the depot.** Other nodes are delivery locations.
+- Synthetic edge weights represent road distance (1–20 km). The generator builds a spanning tree, then adds roads to create alternative routes.
+- The `gurugram` option uses fixed demo stops with OSRM's OpenStreetMap-based road distance matrix and route geometry; no city graph is bundled.
 
 ### Datasets (`data/`)
-| File | Parcels | Graph nodes | Purpose |
+| Dataset | Parcels | Locations | Purpose |
 |---|---|---|---|
 | `small.json` | 10 | 8 | Manual tracing, DP table evidence |
 | `medium.json` | 100 | 40 | Moderate-size testing |
 | `large.json` | 500 | 150 | Scalability check |
+| `gurugram` | 10 | 7 | OSM road routing with demo parcel orders |
 
-- Generated with a fixed seed (`42`), so results are **reproducible**.
+- Synthetic JSON datasets use a fixed seed (`42`), so results are **reproducible**. Gurugram parcel weights, priorities, and deadlines are fixed demo values.
 - Van capacity is set to **40% of the total parcel weight**, so the knapsack has to leave some parcels behind.
 
 Dataset format:
@@ -117,13 +126,14 @@ Dataset format:
 - **Note:** sorting does not change the optimal value of the knapsack. It gives a clean, deadline-ordered view of the parcels, and decides which of several equally optimal sets is returned.
 
 ### 4.3 Dijkstra's Algorithm: shortest paths
-- Uses a **min-heap** (`heapq`) for the priority queue and skips stale heap entries.
+- Used by the bundled synthetic datasets. It uses a **min-heap** (`heapq`) for the priority queue and skips stale heap entries.
 - Runs once from the depot and once from every delivery stop, building a **distance matrix** and a `prev` map for reconstructing the real road path.
 - Works because all edge weights are non-negative.
 - **Time:** O((V + E) log V) per source | **Space:** O(V)
+- The Gurugram option instead requests an OSM-based distance matrix and route geometry from OSRM; it does not report those provider results as local Dijkstra runs.
 
 ### 4.3.1 Why Dijkstra before TSP
-The selected stops are not directly connected. The real distance between two stops is a shortest path through other nodes. Dijkstra converts the road network into a **complete graph of shortest distances** between stops, which is exactly what the TSP heuristic needs.
+For bundled datasets, the selected stops are not directly connected. Dijkstra converts the road network into a **complete graph of shortest distances** between stops, which is exactly what the TSP heuristic needs. The Gurugram option supplies that matrix through OSRM.
 
 ### 4.4 Nearest-Neighbor TSP: route planning
 1. Start at the depot.
@@ -140,12 +150,15 @@ The selected stops are not directly connected. The real distance between two sto
 | Shortest paths | Dijkstra (heap) | O(k · (V+E) log V) | O(V + k²) |
 | Route | Nearest Neighbor | O(k²) | O(k) |
 
+These complexity figures describe the local algorithm pipeline. OSRM request latency depends on network conditions and the configured routing service.
+
 ---
 
 ## 5. Project Structure
 ```
 courier-planner/
 ├── README.md             # this file
+├── assets/               # isometric README illustration
 ├── main.py               # runs the full pipeline, times each stage
 ├── parcels.py            # Parcel dataclass + dataset loader
 ├── sorting.py            # merge sort
@@ -153,6 +166,9 @@ courier-planner/
 ├── graph.py              # graph builder, Dijkstra, distance matrix, path rebuild
 ├── tsp.py                # nearest-neighbor heuristic
 ├── benchmark.py          # multi-size runtime test + chart
+├── server.py             # web frontend and JSON API
+├── tests/                # focused OSM routing tests
+├── web/                  # inline HTML, CSS, and JavaScript
 ├── generate_data.py      # creates small/medium/large datasets
 ├── data/                 # JSON datasets
 └── outputs/              # screenshots and runtime_chart.png
@@ -190,7 +206,7 @@ The project also includes a responsive dispatch dashboard backed by the same Pyt
 python server.py
 ```
 
-Open [http://127.0.0.1:8000](http://127.0.0.1:8000). The app provides Overview, Route studio, Algorithms, and Benchmarks views. The Route studio lets you select a bundled dataset and van capacity; the backend returns the selected load, shortest road paths, route, and per-stage timings. The complete frontend markup, styling, and JavaScript are contained in `web/index.html`; use the theme button to switch between light and dark modes.
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000). The app provides Overview, Route studio, Algorithms, and Benchmarks views. Select a bundled dataset or Gurugram OSM routing and set the van capacity. The backend returns the selected load, route, and per-stage timings. The complete frontend markup, styling, and JavaScript are contained in `web/index.html`; use the theme button to switch between light and dark modes.
 
 The local JSON API is served by the same process:
 
@@ -223,12 +239,6 @@ The root `render.yaml` defines one Python web service for both the frontend and 
 ### Small dataset: full trace
 ![Small run](outputs/01_small_run.png)
 
-Result summary (fill from your output):
-- Parcels selected: `<IDs>`
-- Total priority: `<value>` | Total weight: `<w>` / capacity `<W>`
-- Delivery order: `0 → ... → 0`
-- Route length: `<km>`
-
 ### Large dataset
 ![Large run](outputs/02_large_run.png)
 
@@ -243,15 +253,11 @@ Result summary (fill from your output):
 - Parcel counts: `10, 50, 100, 200, 400, 800`; graph nodes = `max(10, n/2)`.
 - Each size is run **3 times** and the average is taken, using `time.perf_counter()`.
 - Stages timed separately: sort, knapsack, Dijkstra, TSP.
+- The benchmark covers the local synthetic pipeline and excludes network-dependent OSRM timings.
 
 ![Runtime chart](outputs/runtime_chart.png)
 
-**Runtime table** (fill from your benchmark output)
-| Parcels | Sort (s) | Knapsack (s) | Dijkstra (s) | TSP (s) |
-|---|---|---|---|---|
-| 10 | | | | |
-| 100 | | | | |
-| 800 | | | | |
+Run `python benchmark.py` to regenerate the chart for your machine.
 
 **Observations**
 - **Knapsack dominates** the runtime as input grows, matching O(n·W): both the parcel count and the capacity (which scales with total weight) increase.
@@ -264,7 +270,7 @@ Result summary (fill from your output):
 
 ## 9. Correctness and Edge Cases
 - **DP verification:** the DP table for the small dataset was checked by hand; the selected parcels' weights sum to ≤ capacity and their priorities sum to `dp[n][W]`.
-- **Route verification:** route length equals the sum of Dijkstra shortest distances between consecutive stops, including the return to the depot.
+- **Route verification:** bundled route length equals the sum of Dijkstra shortest distances between consecutive stops. Gurugram leg distances come from OSRM.
 - **Connected graph:** the generator guarantees every node is reachable, so Dijkstra never returns infinity for a valid stop.
 - **Multiple parcels, same destination:** destinations are de-duplicated, so a stop is visited once.
 - **Parcel heavier than capacity:** skipped automatically by the DP recurrence.
@@ -277,7 +283,7 @@ Result summary (fill from your output):
 - Only **one trip** is planned; leftover parcels are not scheduled.
 - Deadlines are used for ordering only; the route does not check that each deadline is actually met.
 - Knapsack needs integer weights and uses O(n·W) memory.
-- Roads are undirected with static distances (no traffic or one-way streets).
+- The bundled synthetic graph is undirected and static. OSM routing does not include live traffic or address geocoding.
 
 ---
 

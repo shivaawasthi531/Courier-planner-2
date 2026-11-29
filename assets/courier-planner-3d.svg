@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" role="img" aria-labelledby="title description">
+  <title id="title">Courier Planner — isometric route intelligence</title>
+  <desc id="description">A glowing delivery route crosses a miniature isometric city, with a courier van, parcel markers, and route metrics.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#081115"/>
+      <stop offset=".56" stop-color="#101c20"/>
+      <stop offset="1" stop-color="#17251f"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b2b2d" stop-opacity=".92"/>
+      <stop offset="1" stop-color="#101a1d" stop-opacity=".96"/>
+    </linearGradient>
+    <linearGradient id="vanTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e2ffad"/>
+      <stop offset="1" stop-color="#9bd85f"/>
+    </linearGradient>
+    <linearGradient id="route" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8fce57"/>
+      <stop offset=".55" stop-color="#d3ff83"/>
+      <stop offset="1" stop-color="#8fce57"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop offset="0" stop-color="#9ce36b" stop-opacity=".19"/>
+      <stop offset="1" stop-color="#9ce36b" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
+    <pattern id="stars" width="48" height="48" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="7" r="1" fill="#d9f3dc" opacity=".23"/>
+      <circle cx="34" cy="28" r=".7" fill="#d9f3dc" opacity=".14"/>
+    </pattern>
+    <clipPath id="cityClip">
+      <polygon points="610,330 850,190 1160,365 920,505"/>
+    </clipPath>
+  </defs>
+
+  <rect width="1200" height="600" rx="28" fill="url(#background)"/>
+  <rect width="1200" height="600" rx="28" fill="url(#stars)" opacity=".55"/>
+  <ellipse cx="905" cy="320" rx="350" ry="260" fill="url(#glow)"/>
+  <path d="M32 146H1168" stroke="#d4eadb" stroke-opacity=".09"/>
+
+  <g font-family="Inter,Segoe UI,Arial,sans-serif">
+    <g transform="translate(64 58)">
+      <path d="M0 13 17 3l17 10v20L17 43 0 33Z" fill="#a8e46f"/>
+      <path d="m17 3 17 10-17 10L0 13Z" fill="#d5ff9b"/>
+      <path d="M17 23v20L0 33V13Z" fill="#7ebd4c"/>
+      <path d="M17 23v20l17-10V13Z" fill="#98d75f"/>
+      <text x="50" y="18" fill="#eaf4eb" font-size="14" font-weight="700" letter-spacing="2.1">COURIER PLANNER</text>
+      <text x="50" y="38" fill="#82948a" font-size="10" letter-spacing="2.3">ALGORITHM STUDIO</text>
+    </g>
+
+    <g transform="translate(64 181)">
+      <rect width="215" height="30" rx="15" fill="#b5ec7c" fill-opacity=".09" stroke="#b5ec7c" stroke-opacity=".22"/>
+      <circle cx="16" cy="15" r="4" fill="#b5ec7c"/>
+      <text x="29" y="19" fill="#c6e7ad" font-size="10" font-weight="600" letter-spacing="1.5">LAST-MILE · REIMAGINED</text>
+    </g>
+
+    <text x="64" y="283" fill="#f1f6ef" font-size="57" font-weight="750" letter-spacing="-2.6">Every parcel.</text>
+    <text x="64" y="347" fill="#b7e879" font-size="57" font-weight="750" letter-spacing="-2.6">One smarter route.</text>
+    <text x="66" y="389" fill="#aab9ae" font-size="15">Prioritize the load. Find the road. Deliver with intent.</text>
+
+    <g transform="translate(64 431)">
+      <rect width="143" height="76" rx="13" fill="url(#glass)" stroke="#d9f2df" stroke-opacity=".1"/>
+      <text x="17" y="31" fill="#e9f2e9" font-size="23" font-weight="700">4</text>
+      <text x="17" y="54" fill="#82948a" font-size="9" letter-spacing="1.2">CORE ALGORITHMS</text>
+      <rect x="155" width="143" height="76" rx="13" fill="url(#glass)" stroke="#d9f2df" stroke-opacity=".1"/>
+      <text x="172" y="31" fill="#e9f2e9" font-size="23" font-weight="700">500</text>
+      <text x="172" y="54" fill="#82948a" font-size="9" letter-spacing="1.2">DEMO PARCELS</text>
+      <rect x="310" width="143" height="76" rx="13" fill="url(#glass)" stroke="#d9f2df" stroke-opacity=".1"/>
+      <text x="327" y="31" fill="#b7e879" font-size="23" font-weight="700">OSM</text>
+      <text x="327" y="54" fill="#82948a" font-size="9" letter-spacing="1.2">GURUGRAM ROUTING</text>
+    </g>
+
+    <g transform="translate(566 64)">
+      <rect width="218" height="34" rx="17" fill="#111d20" stroke="#d9f2df" stroke-opacity=".12"/>
+      <circle cx="18" cy="17" r="4" fill="#b7e879"/>
+      <text x="31" y="21" fill="#a9b9ae" font-size="10" font-weight="600" letter-spacing="1">LIVE ROAD ROUTING</text>
+    </g>
+
+    <g transform="translate(988 64)">
+      <rect width="150" height="34" rx="17" fill="#111d20" stroke="#d9f2df" stroke-opacity=".12"/>
+      <text x="18" y="21" fill="#a9b9ae" font-size="10" font-weight="600" letter-spacing="1">GURUGRAM · IN</text>
+    </g>
+  </g>
+
+  <g>
+    <polygon points="610,330 850,190 1160,365 920,505" fill="#101a1d" stroke="#b8d0c0" stroke-opacity=".18"/>
+    <g clip-path="url(#cityClip)" fill="none" stroke="#acc1b4" stroke-opacity=".11" stroke-width="1">
+      <path d="M560 220 1040 510"/>
+      <path d="M610 190 1090 480"/>
+      <path d="M660 160 1140 450"/>
+      <path d="M710 130 1190 420"/>
+      <path d="M760 100 1240 390"/>
+      <path d="M560 410 1030 140"/>
+      <path d="M610 440 1080 170"/>
+      <path d="M660 470 1130 200"/>
+      <path d="M710 500 1180 230"/>
+      <path d="M760 530 1230 260"/>
+    </g>
+
+    <g opacity=".98">
+      <path d="m742 267 44-26 46 27-44 27Z" fill="#324442"/>
+      <path d="m742 267 46 28v49l-46-27Z" fill="#203233"/>
+      <path d="m788 295 44-27v49l-44 27Z" fill="#29403c"/>
+      <path d="m742 267 44-26 46 27-44 27Z" fill="#527168" stroke="#8bb49b" stroke-opacity=".38"/>
+      <path d="m753 270 33-19 32 19-33 20Z" fill="#314c45"/>
+      <path d="m756 273 8-5v12l-8 5Zm17 10 8-5v12l-8 5Zm18-21 8-5v12l-8 5Z" fill="#a9e3b1" opacity=".7"/>
+    </g>
+
+    <g opacity=".94">
+      <path d="m936 260 40-23 42 24-40 24Z" fill="#3d4d49"/>
+      <path d="m936 260 42 25v63l-42-25Z" fill="#243333"/>
+      <path d="m978 285 40-24v63l-40 24Z" fill="#30413d"/>
+      <path d="m936 260 40-23 42 24-40 24Z" fill="#657970" stroke="#b9d1c1" stroke-opacity=".25"/>
+      <path d="m947 261 7-4v12l-7 4Zm16 10 7-4v12l-7 4Zm18-20 7-4v12l-7 4Zm13 8 7-4v12l-7 4Z" fill="#d6edce" opacity=".54"/>
+    </g>
+
+    <g opacity=".9">
+      <path d="m843 334 34-20 38 22-35 20Z" fill="#354844"/>
+      <path d="m843 334 37 22v40l-37-22Z" fill="#213132"/>
+      <path d="m880 356 35-20v40l-35 20Z" fill="#2b3c39"/>
+      <path d="m843 334 34-20 38 22-35 20Z" fill="#52645d" stroke="#acc5b4" stroke-opacity=".24"/>
+      <path d="m853 337 7-4v10l-7 4Zm16 10 7-4v10l-7 4Zm19-10 7-4v10l-7 4Z" fill="#c4e6cc" opacity=".48"/>
+    </g>
+
+    <path d="m642 335 85 48 82-48 83 48 82-48 88 50" fill="none" stroke="#b7e879" stroke-opacity=".18" stroke-width="15" filter="url(#softGlow)"/>
+    <path d="m642 335 85 48 82-48 83 48 82-48 88 50" fill="none" stroke="url(#route)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <g fill="#c8f68f" stroke="#17251f" stroke-width="4">
+      <circle cx="642" cy="335" r="8"/>
+      <circle cx="727" cy="383" r="7"/>
+      <circle cx="809" cy="335" r="7"/>
+      <circle cx="892" cy="383" r="7"/>
+      <circle cx="974" cy="335" r="7"/>
+      <circle cx="1062" cy="385" r="7"/>
+      <circle cx="1150" cy="435" r="8"/>
+    </g>
+
+    <g transform="translate(819 303)">
+      <ellipse cx="64" cy="91" rx="62" ry="15" fill="#020809" opacity=".5"/>
+      <path d="m16 44 43-25 55 31-44 26Z" fill="url(#vanTop)" stroke="#e5ffc5" stroke-opacity=".68"/>
+      <path d="m16 44 54 32v28L16 73Z" fill="#6ba846"/>
+      <path d="m70 76 44-26v29l-44 25Z" fill="#8bc752"/>
+      <path d="m77 43 22-13 22 13-22 13Z" fill="#d8f6c3"/>
+      <path d="m77 43 22 13v25L77 68Z" fill="#263c37"/>
+      <path d="m99 56 22-13v25L99 81Z" fill="#385a4c"/>
+      <path d="m84 47 13-8v13l-13 8Z" fill="#a7d6ef"/>
+      <path d="m104 57 11-7v13l-11 7Z" fill="#a7d6ef"/>
+      <ellipse cx="41" cy="88" rx="10" ry="14" fill="#10191a"/>
+      <ellipse cx="97" cy="97" rx="10" ry="14" fill="#10191a"/>
+      <ellipse cx="41" cy="88" rx="4" ry="7" fill="#75847a"/>
+      <ellipse cx="97" cy="97" rx="4" ry="7" fill="#75847a"/>
+      <path d="m51 37 20-12 15 9-20 12Z" fill="#d5ff9b" opacity=".85"/>
+    </g>
+
+    <g transform="translate(1083 393)">
+      <path d="m0 12 22-13 22 13-22 13Z" fill="#ffc77a"/>
+      <path d="m0 12 22 13v24L0 36Z" fill="#b8733d"/>
+      <path d="m22 25 22-13v24L22 49Z" fill="#d48b4e"/>
+      <path d="m16 8 6-4 7 4-7 4Z" fill="#f8dfa9"/>
+    </g>
+
+    <g font-family="Inter,Segoe UI,Arial,sans-serif">
+      <rect x="902" y="443" width="206" height="43" rx="12" fill="#101a1d" stroke="#d9f2df" stroke-opacity=".14"/>
+      <circle cx="923" cy="464" r="4" fill="#b7e879"/>
+      <text x="937" y="460" fill="#e4eee5" font-size="10" font-weight="700" letter-spacing="1">ROUTE OPTIMIZED</text>
+      <text x="937" y="475" fill="#819389" font-size="9">OSM NETWORK · PYTHON PIPELINE</text>
+    </g>
+  </g>
+
+  <path d="M64 548H1136" stroke="#d4eadb" stroke-opacity=".08"/>
+  <text x="64" y="572" fill="#71847a" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="10" letter-spacing="1.5">MERGE SORT  /  KNAPSACK  /  SHORTEST PATHS  /  ROUTE PLANNING</text>
+  <text x="1136" y="572" text-anchor="end" fill="#71847a" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="10" letter-spacing="1.5">PYTHON · OSM · RENDER</text>
+</svg>
