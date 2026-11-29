@@ -198,11 +198,17 @@ The local JSON API is served by the same process:
 |---|---|---|
 | `GET` | `/health` | Deployment health check |
 | `GET` | `/api/health` | Backend health |
-| `GET` | `/api/datasets` | Available dataset summaries |
-| `POST` | `/api/plan` | Plan a dataset (`{"dataset":"small","capacity":20}`) |
+| `GET` | `/api/datasets` | Available dataset summaries, including Gurugram OSM routing |
+| `POST` | `/api/plan` | Plan a dataset (`{"dataset":"small","capacity":20}` or `{"dataset":"gurugram"}`) |
 | `POST` | `/api/benchmark` | Average three runs per dataset |
 
 No separate frontend build or third-party Python web framework is required.
+
+### Gurugram OpenStreetMap routing
+
+The Route studio includes a Gurugram option. Its parcel weights, priorities, deadlines, and six delivery stops are clearly labeled demo data; the fixed stop coordinates are sent to OSRM for OSM-based road distances and route geometry. Sorting, knapsack selection, and nearest-neighbor stop ordering still run in this Python backend. This is road-network routing, not live traffic or address geocoding.
+
+The server caches the road-distance matrix and up to 32 ordered routes in memory. By default it uses the public OSRM demo server, which is not an availability guarantee. For production traffic, configure `OSRM_BASE_URL` to an OSRM instance you operate or have permission to use. The map credits © OpenStreetMap contributors; OSM data is available under the [Open Database License](https://www.openstreetmap.org/copyright).
 
 While the dashboard is open, the browser checks the frontend (`/`) and backend (`/api/health`) every five minutes and displays their health in the sidebar. This heartbeat stops when the browser page is closed or suspended; it does not guarantee an always-on Render free service. Render free web services can spin down after 15 minutes without inbound traffic. Use an always-on paid instance if the service must remain available when nobody has the dashboard open.
 

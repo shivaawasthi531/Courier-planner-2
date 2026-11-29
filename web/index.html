@@ -529,7 +529,7 @@ td { font-size: 11px; }
         </section>
 
         <section class="view" id="view-planner">
-          <div class="page-intro"><div class="eyebrow"><span class="eyebrow-line"></span> ROUTE STUDIO</div><h1>Make every stop<br><em>count.</em></h1><p>Choose a dataset and van capacity. The planner will sort, pack, and route your deliveries using the actual Python algorithm pipeline.</p></div>
+          <div class="page-intro"><div class="eyebrow"><span class="eyebrow-line"></span> ROUTE STUDIO</div><h1>Make every stop<br><em>count.</em></h1><p>Choose a bundled dataset or Gurugram OpenStreetMap routing. Parcel weights and priorities are demo orders; the Gurugram road distances and route geometry come from OSRM.</p></div>
           <div class="planner-controls panel"><label>Dataset<select id="planner-dataset"></select></label><label>Van capacity <div class="input-with-unit"><input id="capacity-input" type="number" min="0" step="1"><span>kg</span></div></label><button class="button button-primary" id="run-plan">Generate route <span>↗</span></button><span class="planner-status" id="planner-status">Results are computed by the local Python backend.</span></div>
           <div class="planner-results">
             <article class="panel planner-route"><div class="panel-heading"><div><div class="eyebrow">YOUR OPTIMIZED ROUTE</div><h3>Road-by-road itinerary</h3></div><span class="micro-badge" id="planner-route-badge">READY</span></div><div class="planner-map-wrap"><svg id="planner-map" viewBox="0 0 720 300" role="img" aria-label="Optimized route map"></svg></div><div class="itinerary" id="itinerary"></div></article>
@@ -546,7 +546,7 @@ td { font-size: 11px; }
             <article class="panel algorithm-card"><div class="algorithm-index">03 <span>O((V+E) log V)</span></div><div class="algorithm-glyph glyph-blue">⌖</div><h3>Dijkstra</h3><p>Computes the shortest real road path between every selected stop and keeps predecessors for turn-by-turn paths.</p><div class="algorithm-foot"><span>SHORTEST PATHS</span><span>MIN-HEAP · NON-NEGATIVE</span></div></article>
             <article class="panel algorithm-card"><div class="algorithm-index">04 <span>O(k²)</span></div><div class="algorithm-glyph glyph-orange">⟳</div><h3>Nearest neighbor</h3><p>Builds a quick delivery tour by repeatedly visiting the closest unvisited stop, then returning to the depot.</p><div class="algorithm-foot"><span>ROUTE PLANNING</span><span>FAST · APPROXIMATION</span></div></article>
           </div>
-          <div class="panel pipeline-note"><div class="note-icon">✳</div><div><div class="eyebrow">WHY THIS ORDER?</div><h3>Every step makes the next one smaller.</h3><p>The packing decision identifies which destinations matter. The shortest-path graph then gives the route planner realistic distances only between those stops—so computation goes where the deliveries are.</p></div></div>
+          <div class="panel pipeline-note"><div class="note-icon">✳</div><div><div class="eyebrow">WHY THIS ORDER?</div><h3>Every step makes the next one smaller.</h3><p>Bundled datasets use Dijkstra on their road graphs. The Gurugram option sends its fixed demo stops to OSRM for OpenStreetMap-based road distances and route geometry.</p></div></div>
         </section>
 
         <section class="view" id="view-benchmarks">
@@ -628,7 +628,7 @@ function setRouteFromHash() {
 
 function fillDatasetOptions() {
   const options = state.datasets.map((dataset) => (
-    `<option value="${escapeText(dataset.id)}">${escapeText(dataset.id[0].toUpperCase() + dataset.id.slice(1))} · ${dataset.parcels} parcels</option>`
+    `<option value="${escapeText(dataset.id)}">${dataset.id === "gurugram" ? "Gurugram · OSM roads" : escapeText(dataset.id[0].toUpperCase() + dataset.id.slice(1))} · ${dataset.parcels} parcels</option>`
   )).join("");
   $("#dataset-select").innerHTML = options;
   $("#planner-dataset").innerHTML = options;
@@ -670,6 +670,9 @@ function formatDuration(seconds) {
 
 function renderPlan(plan) {
   const utilization = plan.capacity ? Math.round((plan.totalWeight / plan.capacity) * 100) : 0;
+  const timingStages = plan.roadSource
+    ? stageInfo.map((stage) => stage.key === "dijkstra" ? { ...stage, label: "OSRM road routing" } : stage)
+    : stageInfo;
   $("#metric-parcels").textContent = plan.totalParcels.toLocaleString();
   $("#metric-utilization").textContent = String(utilization);
   $("#metric-capacity").textContent = `${plan.totalWeight} kg of ${plan.capacity} kg used`;
@@ -680,11 +683,12 @@ function renderPlan(plan) {
   $("#route-distance-number").innerHTML = `${Number(plan.totalDistance).toLocaleString(undefined, { maximumFractionDigits: 1 })}<small> km</small>`;
   $("#parcel-count-pill").textContent = `${plan.selectedCount} selected`;
   $("#map-stop-count").textContent = String(Math.max(0, plan.route.length - 2)).padStart(2, "0");
-  $("#map-summary").textContent = `${plan.nNodes} nodes · ${plan.edgeCount} roads`;
+  $("#map-summary").textContent = plan.mapSummary || `${plan.nNodes} nodes · ${plan.edgeCount} roads`;
 
   const routeStops = plan.route.map((node, index) => {
     const isDepot = index === 0 || index === plan.route.length - 1;
-    const label = isDepot ? "Depot" : `Stop ${node}`;
+    const nodeLabel = plan.nodeLabels && plan.nodeLabels[node];
+    const label = escapeText(nodeLabel || (isDepot ? "Depot" : `Stop ${node}`));
     const distance = index > 0 && plan.legs[index - 1] ? `${plan.legs[index - 1].distance} km` : "START";
     return `<div class="route-stop"><span class="stop-number">${isDepot ? "D" : String(index).padStart(2, "0")}</span><span class="stop-name">${label}</span><span class="stop-distance">${distance}</span></div>`;
   }).join("");
@@ -692,8 +696,8 @@ function renderPlan(plan) {
 
   const visibleParcels = plan.parcels.filter((parcel) => parcel.selected).slice(0, 5);
   const fillRows = visibleParcels.length ? visibleParcels : plan.parcels.slice(0, 5);
-  $("#parcel-rows").innerHTML = fillRows.map((parcel) => parcelRow(parcel, true)).join("");
-  $("#timing-list").innerHTML = stageInfo.map((stage) => {
+  $("#parcel-rows").innerHTML = fillRows.map((parcel) => parcelRow(parcel, true, plan)).join("");
+  $("#timing-list").innerHTML = timingStages.map((stage) => {
     const value = plan.timings[stage.key];
     const max = Math.max(...Object.values(plan.timings), 0.000001);
     const width = Math.max(2, (value / max) * 100);
@@ -703,11 +707,14 @@ function renderPlan(plan) {
   renderPlanner(plan);
 }
 
-function parcelRow(parcel, showStatus) {
+function parcelRow(parcel, showStatus, plan) {
   const status = parcel.selected
     ? '<span class="status-chip">SELECTED</span>'
     : '<span class="status-chip idle">QUEUED</span>';
-  return `<tr><td><span class="parcel-id">#${parcel.id}</span></td><td>Node ${parcel.dest}</td><td>${parcel.weight} kg</td><td class="priority-cell">${parcel.priority}</td><td class="deadline-cell">${parcel.deadline}h</td>${showStatus ? `<td>${status}</td>` : ""}</tr>`;
+  const destination = plan && plan.nodeLabels && plan.nodeLabels[parcel.dest]
+    ? plan.nodeLabels[parcel.dest]
+    : `Node ${parcel.dest}`;
+  return `<tr><td><span class="parcel-id">#${parcel.id}</span></td><td>${escapeText(destination)}</td><td>${parcel.weight} kg</td><td class="priority-cell">${parcel.priority}</td><td class="deadline-cell">${parcel.deadline}h</td>${showStatus ? `<td>${status}</td>` : ""}</tr>`;
 }
 
 function createNodePositions(nodeCount, width = 720, height = 300) {
@@ -726,11 +733,65 @@ function createNodePositions(nodeCount, width = 720, height = 300) {
 }
 
 function renderMap(plan, svg) {
-  const positions = createNodePositions(plan.nNodes);
   const styles = getComputedStyle(document.documentElement);
   const roadColor = styles.getPropertyValue("--map-road").trim();
   const routeColor = styles.getPropertyValue("--map-route").trim();
   const nodeColor = styles.getPropertyValue("--map-node").trim();
+  if (plan.roadSource && plan.nodeCoordinates) {
+    const geometry = Array.isArray(plan.mapGeometry) ? plan.mapGeometry : [];
+    const routeCoordinates = Object.values(plan.nodeCoordinates);
+    const allCoordinates = geometry.concat(routeCoordinates).filter((coordinate) => (
+      Array.isArray(coordinate) && coordinate.length >= 2 && coordinate.every(Number.isFinite)
+    ));
+    if (!allCoordinates.length) {
+      svg.innerHTML = "";
+      return;
+    }
+    const latitudeCenter = allCoordinates.reduce((sum, coordinate) => sum + coordinate[1], 0) / allCoordinates.length;
+    const longitudeScale = Math.cos(latitudeCenter * Math.PI / 180);
+    const project = ([longitude, latitude]) => [longitude * longitudeScale, latitude];
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    allCoordinates.forEach((coordinate) => {
+      const [x, y] = project(coordinate);
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y);
+      maxY = Math.max(maxY, y);
+    });
+    const rangeX = Math.max(maxX - minX, 0.00001);
+    const rangeY = Math.max(maxY - minY, 0.00001);
+    const marginX = 34;
+    const marginY = 28;
+    const scale = Math.min((720 - marginX * 2) / rangeX, (300 - marginY * 2) / rangeY);
+    const mapWidth = rangeX * scale;
+    const mapHeight = rangeY * scale;
+    const offsetX = (720 - mapWidth) / 2;
+    const offsetY = (300 - mapHeight) / 2;
+    const toSvg = (coordinate) => {
+      const [x, y] = project(coordinate);
+      return [
+        offsetX + (x - minX) * scale,
+        offsetY + (maxY - y) * scale,
+      ];
+    };
+    const routePoints = geometry.map((coordinate) => toSvg(coordinate).join(",")).join(" ");
+    const nodes = Object.entries(plan.nodeCoordinates).map(([id, coordinate]) => {
+      const [x, y] = toSvg(coordinate);
+      const depot = id === "0";
+      const label = depot ? "DEPOT" : `STOP ${String(id).padStart(2, "0")}`;
+      const color = depot ? routeColor : nodeColor;
+      return `<g><circle cx="${x}" cy="${y}" r="${depot ? 7 : 5}" fill="${color}" opacity=".2"/><circle cx="${x}" cy="${y}" r="${depot ? 4 : 3}" fill="${color}"/><text x="${x + 8}" y="${y - 7}" fill="${color}" font-size="9" font-family="DM Mono,monospace">${label}</text></g>`;
+    }).join("");
+    const routeLine = routePoints
+      ? `<polyline points="${routePoints}" fill="none" stroke="${roadColor}" stroke-opacity=".35" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${routePoints}" fill="none" stroke="${routeColor}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`
+      : "";
+    svg.innerHTML = `<defs><pattern id="grid-${svg.id}" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".7" fill="#9ab2a2" opacity=".14"/></pattern></defs><rect width="720" height="300" fill="url(#grid-${svg.id})"/>${routeLine}${nodes}<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer"><text x="704" y="291" text-anchor="end" fill="${nodeColor}" font-size="8" font-family="DM Mono,monospace">© OpenStreetMap contributors · routing by OSRM</text></a>`;
+    return;
+  }
+  const positions = createNodePositions(plan.nNodes);
   const usedNodes = new Set(plan.legs.flatMap((leg) => leg.path));
   const routeEdges = new Set();
   plan.legs.forEach((leg) => {
@@ -760,17 +821,19 @@ function renderMap(plan, svg) {
 function renderPlanner(plan) {
   $("#planner-dataset").value = plan.dataset;
   $("#capacity-input").value = plan.capacity;
-  $("#planner-status").textContent = `Computed by the Python backend · ${plan.nNodes} nodes · ${plan.edgeCount} roads`;
+  $("#planner-status").textContent = plan.roadSource
+    ? `${plan.roadSource} · demo parcel stops`
+    : `Computed by the Python backend · ${plan.nNodes} nodes · ${plan.edgeCount} roads`;
   $("#planner-route-badge").textContent = `${plan.selectedCount} PARCELS LOADED`;
   $("#manifest-count").textContent = `${plan.selectedCount} parcels`;
   $("#load-meter-label").textContent = `${plan.totalWeight} / ${plan.capacity} kg`;
   $("#load-meter-fill").style.width = `${plan.capacity ? Math.min(100, (plan.totalWeight / plan.capacity) * 100) : 0}%`;
   $("#manifest-priority").textContent = plan.bestPriority.toLocaleString();
   $("#manifest-rows").innerHTML = plan.parcels.filter((parcel) => parcel.selected).map((parcel) => (
-    `<tr><td><span class="parcel-id">#${parcel.id}</span></td><td>Node ${parcel.dest}</td><td>${parcel.weight}</td><td class="priority-cell">${parcel.priority}</td></tr>`
+    `<tr><td><span class="parcel-id">#${parcel.id}</span></td><td>${escapeText(plan.nodeLabels && plan.nodeLabels[parcel.dest] || `Node ${parcel.dest}`)}</td><td>${parcel.weight}</td><td class="priority-cell">${parcel.priority}</td></tr>`
   )).join("") || '<tr><td class="empty-table" colspan="4">No parcels fit this capacity.</td></tr>';
   $("#itinerary").innerHTML = plan.route.map((node, index) => (
-    `<span class="itinerary-stop"><b>${index === 0 || index === plan.route.length - 1 ? "DEPOT" : String(index).padStart(2, "0")}</b>${node === 0 ? "Node 0" : `Node ${node}`}</span>`
+    `<span class="itinerary-stop"><b>${index === 0 || index === plan.route.length - 1 ? "DEPOT" : String(index).padStart(2, "0")}</b>${escapeText(plan.nodeLabels && plan.nodeLabels[node] || `Node ${node}`)}</span>`
   )).join("");
   renderMap(plan, $("#planner-map"));
 }
